@@ -104,4 +104,4 @@ Keeper policy is tested with a fake read/send client, and the Solidity suite tes
 
 ## Drand migration
 
-See [the integration notes](docs/DRAND-MIGRATION.md) for constructor changes, beacon timing, keeper behavior and security limits. This changes deployment/ABI configuration; existing deployments are not upgraded.
+See [the integration notes](contract/docs/DRAND-MIGRATION.md) for constructor changes, beacon timing, keeper behavior and security limits. This changes deployment/ABI configuration; existing deployments are not upgraded.

@@ -41,7 +41,9 @@ change does not migrate deposited funds.
 6. Empty rounds can advance via `reset()` after betting closes. Nonempty
    `reset()` is a harmless no-op and never changes the beacon commitment.
 
-Duplicate, early and stale submissions are rejected. There is no owner/key
+Duplicate, early and stale submissions are rejected. The verifier checks the
+signature point is on-curve before pairing to reject malformed points cheaply;
+the tampered-signature test enforces a gas bound for that rejection. There is no owner/key
 replacement, alternate-beacon selection, cancellation or reroll. An outage
 waits for the same beacon; a refund/recovery policy is not implemented.
 
@@ -59,7 +61,10 @@ configuration. Anyone can relay manually if the executor is unavailable.
 
 The BN254 library is pinned to randa-mu/bls-solidity revision
 `11af179a8287d978659aae07adb66aa60f64b8a6`, with original MIT license and exact
-file hashes in `contract/lib/SHA256SUMS`. This upstream repository is archived
+file hashes in `contract/lib/SHA256SUMS`. Foundry compiles the verifier with
+Solidity 0.8.26, Cancun, optimization at 200 runs and legacy code generation,
+matching the compatibility probe. Other contracts retain their IR pipeline;
+`IDrandVerifier` separates their compilation from the cryptographic source. This upstream repository is archived
 and explicitly experimental and unaudited. This integration is suitable for
 testnet evaluation; production requires cryptographic and protocol review.
 The legacy Chainlink vendor snapshot is retained unused, with its status
@@ -80,3 +85,9 @@ liveness assumptions. EVM compatibility is not an audit or a fairness proof.
   timing, early/duplicate/stale submissions, existing economics and AutoMiner.
 - `python3 -m unittest discover -s contract/scripts -p test_keeper.py -v`.
 - `python3 contract/scripts/verify-contract-deps.py`.
+
+Local verification completed December 4, 2026: 69 Solidity tests passed,
+including 1,024 fuzz cases across four fuzz tests; 15 keeper tests passed.
+Dependency checks and Solidity formatting checks passed. Tests deploy compiled
+production artifacts using forge-std rather than embedding creation bytecode.
+No transactions were broadcast.

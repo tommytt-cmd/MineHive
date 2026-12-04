@@ -9,6 +9,10 @@ evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
 via_ir = true
+# The BN254 verifier uses the same legacy codegen pipeline as the RPC compatibility probe.
+# Isolate it to avoid expensive IR optimization of its generated field arithmetic.
+additional_compiler_profiles = [{ name = "drand", via_ir = false }]
+compilation_restrictions = [{ paths = "src/DrandVerifier.sol", via_ir = false }]
 remappings = [
  "hive/=src/",
  "forge-std/=lib/forge-std/src/",

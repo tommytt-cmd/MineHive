@@ -2,17 +2,17 @@
 pragma solidity ^0.8.26;
 import {Test} from "forge-std/Test.sol";
 import {GridMining} from "hive/GridMining.sol";
-import {DrandVerifier} from "hive/DrandVerifier.sol";
+import {IDrandVerifier} from "hive/IDrandVerifier.sol";
 import {ProtocolFixture} from "./Protocol.t.sol";
 
 contract DrandVerifierTest is Test {
-    DrandVerifier verifier;
+    IDrandVerifier verifier;
     bytes signature =
         hex"1c2e955bb7d3b1bcf093f8e7724e209bf79a194671a3e2617876c28a5f7e280501101c9f16859398bca0623f478ee445b9d6bfffe6ade9e7dd996baf63cf3ee0";
     uint64 constant BEACON = 22951977;
 
     function setUp() public {
-        verifier = DrandVerifier(deployCode("DrandVerifier.sol:DrandVerifier"));
+        verifier = IDrandVerifier(deployCode("DrandVerifier.sol:DrandVerifier"));
     }
 
     function testRealEvmnetVector() public view {
@@ -20,18 +20,20 @@ contract DrandVerifierTest is Test {
     }
 
     function testWrongRoundRejected() public {
-        vm.expectRevert(DrandVerifier.InvalidBeacon.selector);
+        vm.expectRevert(bytes4(keccak256("InvalidBeacon()")));
         verifier.verify(BEACON + 1, signature);
     }
 
     function testTamperedSignatureRejected() public {
         signature[0] = bytes1(uint8(signature[0]) ^ 1);
-        vm.expectRevert();
+        uint256 beforeGas = gasleft();
+        vm.expectRevert(bytes4(keccak256("InvalidBeacon()")));
         verifier.verify(BEACON, signature);
+        assertLt(beforeGas - gasleft(), 30000);
     }
 
     function testInvalidLengthRejected() public {
-        vm.expectRevert(DrandVerifier.InvalidBeacon.selector);
+        vm.expectRevert(bytes4(keccak256("InvalidBeacon()")));
         verifier.verify(BEACON, hex"00");
     }
 
@@ -80,11 +82,16 @@ contract DrandRoundTest is ProtocolFixture {
     }
 
     function testRealBeaconThroughProductionSettlement() public {
-        DrandVerifier real = DrandVerifier(deployCode("DrandVerifier.sol:DrandVerifier"));
+        IDrandVerifier real = IDrandVerifier(deployCode("DrandVerifier.sol:DrandVerifier"));
         uint64 number = 22951977;
         uint256 publication = 1727521075 + (uint256(number) - 1) * 3;
         vm.warp(publication - 90);
-        GridMining game = new GridMining(address(real), address(token), address(treasury), operations);
+        GridMining game = GridMining(
+            payable(deployCode(
+                    "GridMining.sol:GridMining",
+                    abi.encode(address(real), address(token), address(treasury), operations)
+                ))
+        );
         token.mint(address(this), 110 ether);
         token.approve(address(game), 110 ether);
         game.fundRewards(110 ether);

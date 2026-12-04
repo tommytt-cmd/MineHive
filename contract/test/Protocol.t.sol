@@ -32,13 +32,22 @@ abstract contract ProtocolFixture is Test {
         token = new MockHive();
         drand = new MockDrand();
         manager = new MockPoolManager();
-        treasury = new Treasury(address(token), 1 ether, address(manager));
-        staking = new Staking(address(token), address(treasury));
+        treasury = Treasury(
+            payable(deployCode("Treasury.sol:Treasury", abi.encode(address(token), 1 ether, address(manager))))
+        );
+        staking = Staking(payable(deployCode("Staking.sol:Staking", abi.encode(address(token), address(treasury)))));
         treasury.setStaking(address(staking));
-        mining = new GridMining(address(drand), address(token), address(treasury), operations);
+        mining = GridMining(
+            payable(deployCode(
+                    "GridMining.sol:GridMining",
+                    abi.encode(address(drand), address(token), address(treasury), operations)
+                ))
+        );
         treasury.setGridMining(address(mining));
         treasury.setPoolConfig(3000, 60, address(0));
-        autoMiner = new AutoMiner(address(mining), address(this), 100, 0);
+        autoMiner = AutoMiner(
+            payable(deployCode("AutoMiner.sol:AutoMiner", abi.encode(address(mining), address(this), 100, 0)))
+        );
         mining.setAutoMiner(address(autoMiner));
         token.mint(address(this), 10000 ether);
         token.approve(address(mining), 10000 ether);
@@ -205,7 +214,7 @@ contract ProtocolTest is ProtocolFixture {
 
     function testRejectsCodeFreePoolManager() public {
         vm.expectRevert(Treasury.InvalidPoolManager.selector);
-        new Treasury(address(token), 1 ether, address(42));
+        Treasury(payable(deployCode("Treasury.sol:Treasury", abi.encode(address(token), 1 ether, address(42)))));
     }
 
     function testFuzzStakingRewardsNeverConsumePrincipal(uint96 a, uint96 b, uint96 reward) public {
@@ -314,7 +323,11 @@ contract ProtocolTest is ProtocolFixture {
     function testFundingPauseAndTopupOnlyAffectsNextRound() public {
         MockHive t = new MockHive();
         MockDrand v = new MockDrand();
-        GridMining m = new GridMining(address(v), address(t), address(treasury), operations);
+        GridMining m = GridMining(
+            payable(deployCode(
+                    "GridMining.sol:GridMining", abi.encode(address(v), address(t), address(treasury), operations)
+                ))
+        );
         m.startFirstRound();
         assertFalse(m.roundRewardsFunded(1));
         t.mint(address(this), 220 ether);

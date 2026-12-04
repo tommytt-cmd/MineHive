@@ -3,9 +3,7 @@ pragma solidity ^0.8.26;
 
 import {BLS} from "../lib/drand-verifier/src/libraries/BLS.sol";
 
-interface IDrandVerifier {
-    function verify(uint64 beaconRound, bytes calldata signature) external view returns (bytes32);
-}
+import {IDrandVerifier} from "./IDrandVerifier.sol";
 
 /// @notice Immutable evmnet key/scheme. Experimental upstream crypto; testnet use pending review.
 contract DrandVerifier is IDrandVerifier {
@@ -15,6 +13,9 @@ contract DrandVerifier is IDrandVerifier {
 
     function verify(uint64 beaconRound, bytes calldata signature) external view returns (bytes32) {
         if (beaconRound == 0 || signature.length != 64) revert InvalidBeacon();
+        BLS.PointG1 memory point = BLS.g1Unmarshal(signature);
+        // Reject off-curve calldata before the pairing precompile can consume forwarded gas.
+        if (!BLS.isValidPointG1(point)) revert InvalidBeacon();
         BLS.PointG2 memory key = BLS.PointG2(
             [
                 uint256(0x557ec32c2ad488e4d4f6008f89a346f18492092ccc0d594610de2732c8b808f),
@@ -26,9 +27,7 @@ contract DrandVerifier is IDrandVerifier {
             ]
         );
         (bool ok, bool valid) = BLS.verifySingle(
-            BLS.g1Unmarshal(signature),
-            key,
-            BLS.hashToPoint(bytes(DST), abi.encodePacked(keccak256(abi.encodePacked(beaconRound))))
+            point, key, BLS.hashToPoint(bytes(DST), abi.encodePacked(keccak256(abi.encodePacked(beaconRound))))
         );
         if (!ok || !valid) revert InvalidBeacon();
         return sha256(signature);
