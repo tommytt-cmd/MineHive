@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+import {Test} from "forge-std/Test.sol";
+import {GridMining} from "hive/GridMining.sol";
+import {DrandVerifier} from "hive/DrandVerifier.sol";
+import {ProtocolFixture} from "./Protocol.t.sol";
+
+contract DrandVerifierTest is Test {
+    DrandVerifier verifier;
+    bytes signature =
+        hex"1c2e955bb7d3b1bcf093f8e7724e209bf79a194671a3e2617876c28a5f7e280501101c9f16859398bca0623f478ee445b9d6bfffe6ade9e7dd996baf63cf3ee0";
+    uint64 constant BEACON = 22951977;
+
+    function setUp() public {
+        verifier = DrandVerifier(deployCode("DrandVerifier.sol:DrandVerifier"));
+    }
+
+    function testRealEvmnetVector() public view {
+        assertEq(verifier.verify(BEACON, signature), 0x3dc51a2eabd060c15b5ebd93e270c06c3c0185b2938db1fdbe68ebbf00bedde8);
+    }
+
+    function testWrongRoundRejected() public {
+        vm.expectRevert(DrandVerifier.InvalidBeacon.selector);
+        verifier.verify(BEACON + 1, signature);
+    }
+
+    function testTamperedSignatureRejected() public {
+        signature[0] = bytes1(uint8(signature[0]) ^ 1);
+        vm.expectRevert();
+        verifier.verify(BEACON, signature);
+    }
+
+    function testInvalidLengthRejected() public {
+        vm.expectRevert(DrandVerifier.InvalidBeacon.selector);
+        verifier.verify(BEACON, hex"00");
+    }
+
+    function testZeroSignatureRejected() public {
+        vm.expectRevert();
+        verifier.verify(BEACON, new bytes(64));
+    }
+}
+
+contract DrandRoundTest is ProtocolFixture {
+    function testCommitmentIsFixedBeforeBetsAndDelayedPastClose() public {
+        uint64 beacon = mining.roundBeacon(1);
+        (, uint256 end,,,,,,,) = mining.getRound(1);
+        uint256 publication = mining.beaconTime(1);
+        assertGe(publication, end + 30);
+        assertLt(publication, end + 33);
+        deployBoth();
+        vm.warp(end);
+        mining.reset();
+        mining.reset();
+        assertEq(mining.roundBeacon(1), beacon);
+        assertEq(mining.currentRoundId(), 1);
+        vm.prank(alice);
+        vm.expectRevert(GridMining.RoundNotActive.selector);
+        mining.deploy{value: 1 ether}(cells(2));
+    }
+
+    function testEarlySubmissionAndSettlementRejected() public {
+        deployBoth();
+        vm.warp(mining.beaconTime(1) - 1);
+        vm.expectRevert(GridMining.BeaconNotDue.selector);
+        mining.submitBeacon(1, abi.encode(bytes32(0)));
+        vm.expectRevert(GridMining.RandomnessNotReady.selector);
+        mining.settleRound(1);
+    }
+
+    function testDuplicateAndStaleSubmissionRejected() public {
+        deployBoth();
+        relay(mining, 1);
+        vm.expectRevert(GridMining.BeaconAlreadySubmitted.selector);
+        mining.submitBeacon(1, abi.encode(bytes32(uint256(1))));
+        mining.settleRound(1);
+        vm.expectRevert(GridMining.RoundNotActive.selector);
+        mining.submitBeacon(1, abi.encode(bytes32(uint256(1))));
+        assertFalse(mining.randomnessReady(2));
+    }
+
+    function testRealBeaconThroughProductionSettlement() public {
+        DrandVerifier real = DrandVerifier(deployCode("DrandVerifier.sol:DrandVerifier"));
+        uint64 number = 22951977;
+        uint256 publication = 1727521075 + (uint256(number) - 1) * 3;
+        vm.warp(publication - 90);
+        GridMining game = new GridMining(address(real), address(token), address(treasury), operations);
+        token.mint(address(this), 110 ether);
+        token.approve(address(game), 110 ether);
+        game.fundRewards(110 ether);
+        game.startFirstRound();
+        assertEq(game.roundBeacon(1), number);
+        uint8[] memory ids = new uint8[](25);
+        for (uint8 i; i < 25; ++i) {
+            ids[i] = i;
+        }
+        vm.prank(alice);
+        game.deploy{value: 1 ether}(ids);
+        bytes memory sig =
+            hex"1c2e955bb7d3b1bcf093f8e7724e209bf79a194671a3e2617876c28a5f7e280501101c9f16859398bca0623f478ee445b9d6bfffe6ade9e7dd996baf63cf3ee0";
+        vm.warp(publication);
+        vm.prank(bob);
+        game.submitBeacon(1, sig);
+        assertTrue(game.randomnessReady(1));
+        vm.prank(bob);
+        game.settleRound(1);
+        assertEq(game.currentRoundId(), 2);
+        bytes32 root = keccak256(
+            abi.encode(game.RANDOMNESS_DOMAIN(), block.chainid, address(game), uint64(1), number, sha256(sig))
+        );
+        (,,,, uint8 winner,, uint256 reward,, bool settled) = game.getRound(1);
+        assertEq(winner, uint8(uint256(keccak256(abi.encode(root, uint256(0)))) % 25));
+        assertEq(reward, 100 ether);
+        assertTrue(settled);
+        vm.prank(alice);
+        game.claimETH();
+        vm.prank(alice);
+        game.claimHIVE();
+        assertGe(token.balanceOf(alice), 1100 ether);
+    }
+}

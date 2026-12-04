@@ -1,0 +1,25 @@
+{
+  "network": "Elysium testnet",
+  "chainId": 99801,
+  "rpcUrl": "https://testnet-rpc.elysium.kinetiq.xyz",
+  "poolManager": "0x460dC65500ab1CA1d61100c47DDeA23a6FFDE8C7",
+  "verification": {
+    "date": "2026-12-04",
+    "bytecodeBytes": 17151,
+    "owner": "0xD47BbFac6b4a118800Db9734A7ca933029938c64",
+    "protocolFeeController": "0x0000000000000000000000000000000000000000",
+    "scope": "Read-only chain ID, bytecode presence and getter checks; not upstream bytecode verification or an end-to-end swap test."
+  },
+  "treasuryConstructorArgumentOrder": [
+    "_bean",
+    "_buybackThreshold",
+    "_poolManager"
+  ],
+  "remaining": [
+    "HIVE token address",
+    "Initialized native-token/HIVE pool with liquidity",
+    "Pool fee, tick spacing and hooks",
+    "TWAP adapter compatibility",
+    "End-to-end swap and EVM opcode compatibility"
+  ]
+}

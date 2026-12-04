@@ -1,0 +1,100 @@
+{
+  "status": "core_economics_approved_operational_details_pending",
+  "purpose": "Phase 1 economics specification; not deployment configuration",
+  "confirmed": {
+    "token": "HIVE",
+    "additionalMinting": false,
+    "buybacks": true,
+    "buybackBurns": true,
+    "stakingFrontendModel": "flexible deposits, immediate withdrawals, separate HIVE reward claims",
+    "initialSupply": 1000000000,
+    "miningFundingSource": "developer purchases only; no buyback allocation to mining",
+    "adminFeeBps": 100,
+    "adminFeeDestination": "operations",
+    "vaultFeeBps": 1000,
+    "vaultFeeBasis": "losing ETH after its 1% admin deduction",
+    "buybackMinerBps": 0,
+    "developerPurchasedRewardPercentage": 10,
+    "initialDeveloperPurchasedRewardTokens": 100000000,
+    "rewardReplenishment": "Developer purchases additional existing HIVE when reward funding runs low; no additional minting or buyback allocation to mining.",
+    "miningRewardPerEligibleRound": 100,
+    "miningRewardDistribution": "Proportional to each miner\u2019s ETH deployed on the winning cell; no weighted single-token winner.",
+    "jackpotEnabled": true,
+    "jackpotContributionPerEligibleRound": 10,
+    "lowFundingAlertRunwayDays": 90,
+    "lowFundingAlertBasis": "Uncommitted reward funding divided by the configured combined miner and jackpot commitment rate; 1440 eligible rounds per day for the conservative alert estimate.",
+    "rewardFundingExhaustionPolicy": "Pause new token reward commitments when insufficient uncommitted funding is available, preserve existing token claims and jackpot obligations, and allow ETH rounds to continue. Disclose token reward availability before entry.",
+    "stakingModel": "Flexible deposits and withdrawals, separate reward claims, variable estimated APR; no guaranteed token value or return.",
+    "jackpotOddsDenominator": 777,
+    "jackpotDistribution": "Proportional to miners\u2019 ETH deployed on the winning cell.",
+    "buybackBurnBps": 9000,
+    "buybackStakerBps": 1000,
+    "emptyStakingPoolPolicy": "Burn the staking allocation when there are no stakers; do not reserve it for future entrants.",
+    "roastingEnabled": false,
+    "miningTokenClaimFeeBps": 0,
+    "network": "Elysium testnet",
+    "buybackExchange": "Uniswap v4",
+    "poolManagerAddress": "0x460dC65500ab1CA1d61100c47DDeA23a6FFDE8C7",
+    "jackpotSettlementOrder": "Add the current funded eligible round\u2019s 10 HIVE before checking the 1-in-777 trigger; pay the full pot and reset it to zero."
+  },
+  "pending": {
+    "tokenDecimals": null,
+    "initialDistributionAndLiquidity": null,
+    "buybackExecutionPolicy": null,
+    "jackpotEnabled": null,
+    "compoundingEnabled": null,
+    "noWinnerRoundPolicy": null,
+    "minimumDeployAndStake": null,
+    "autoMinerFeePolicy": null,
+    "governanceAndParameterChangeLimits": null,
+    "poolManagerVerification": "Basic checks passed on chain 99801: deployed code present and owner/protocolFeeController getters respond. Full upstream bytecode identity and initialized HIVE pool/swap compatibility remain unverified."
+  },
+  "existingContractRulesNotYetApprovedForHive": {
+    "roundSeconds": 60,
+    "cells": 25,
+    "adminFeeBps": 100,
+    "vaultFeeBpsAfterLosingAdminShare": 1000,
+    "buybackBurnBps": 9000,
+    "buybackStakerBps": 1000,
+    "jackpotOddsDenominator": 777,
+    "jackpotContributionTokens": "0.3",
+    "roastingFeeBps": 1000
+  },
+  "proposedAccountingRequirements": [
+    "Never create additional HIVE to pay rewards.",
+    "Keep player ETH claims separate from protocol revenue.",
+    "Keep funded mining rewards separate from committed claims and jackpot obligations.",
+    "Keep staking principal separate from distributable yield.",
+    "Buyback allocation basis points must sum to 10000.",
+    "Funding exhaustion must not erase existing claims or block ETH settlement.",
+    "Rewards and APR depend on funding and participation; do not promise fixed returns."
+  ],
+  "phaseExitCriteria": "Resolve all pending fields and obtain user agreement before implementation.",
+  "purchaseProposal": {
+    "status": "Initial 10% purchase and combined 110 HIVE per eligible round approved; runway remains an estimate.",
+    "developerPurchasedRewardPercentage": 10,
+    "tokens": 100000000,
+    "rationale": "Illustrative reward budget; final size depends on reward rate, eligible rounds, desired runway, liquidity and purchase cost.",
+    "example": {
+      "eligibleRoundsPerDay": 1440,
+      "combinedMinerAndJackpotTokensPerRound": 110,
+      "dailyTokens": 158400,
+      "runwayDays": 631.3131313131313
+    },
+    "assumptions": [
+      "60-second rounds with no settlement delay; actual eligible round count may be lower.",
+      "All 100 million tokens available for combined miner rewards and jackpot; excludes burns, fees and other allocations.",
+      "Developer buys existing tokens; no free team allocation or additional minting."
+    ]
+  },
+  "implementationNotes": {
+    "phase3": "Funded rewards, proportional claims, fee-free HIVE claims, start-of-round funding snapshots, callback storage plus permissionless settlement, and pull-based protocol fees.",
+    "tokenPrecision": "Rewards currently expressed in 18-decimal base units; token decimals must be confirmed before deployment.",
+    "noWinnerAndEmptyRounds": "Existing policy retained: no token contribution or payout, release the round reservation; no-winner ETH goes to admin and treasury.",
+    "underfundedRounds": "No new mining or jackpot rewards; existing jackpot remains reserved for a later funded eligible round.",
+    "rounding": "Conservative proportional rounding dust remains reserved; no owner rescue or dust recycling implemented.",
+    "vrfRecovery": "Rerolls disabled; unresolved VRF delays still need a separately agreed recovery/refund policy.",
+    "phase4": "TWAP price-based output floors for actual spend, atomic partial-fill accounting, checked staking transfers, backed rewardReserve distributions, and no zero-value compound fees. Oracle implementation and live pool integration remain unverified. Existing compounding retained pending product decision.",
+    "phase5": "AutoMiner separate deposit/refund/fee accounting, completed-run remainder withdrawals, safe stop-to-recipient refunds, bounds and frozen fees; dry-run-by-default keeper plans settlements, AutoMiner execution, vault forwarding and buybacks. Keeper not deployed or started."
+  }
+}

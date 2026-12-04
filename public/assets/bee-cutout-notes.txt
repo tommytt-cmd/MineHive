@@ -1,0 +1,4 @@
+Source: user's bee illustration supplied in chat.
+Asset: transparent cutout derived with the built-in image_gen tool, background-extraction mode.
+Prompt: Remove only the charcoal background; preserve the left-facing pose, proportions, antennae, legs, striped abdomen, wing veins, fuzzy yellow strokes and hue; no redesign or added details.
+Important: the image-editing tool slightly changed fine linework. This is a derived cutout, not a pixel-identical extraction of the original attachment. No additional CSS recoloring or proportion changes are applied.

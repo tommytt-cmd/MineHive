@@ -1,0 +1,83 @@
+{
+  "scope": "Read-only eth_call constructor execution; no deployment or transactions. Compatibility check, not security audit.",
+  "chainId": 99801,
+  "rpc": "https://testnet-rpc.elysium.kinetiq.xyz",
+  "block": {
+    "number": 33889310,
+    "hash": "0xb251697022e12c6ca8739c42fc425bf706ed86bfb1766f6c460631be1e356689",
+    "timestamp": 1796377009
+  },
+  "verifierRepository": "https://github.com/randa-mu/bls-solidity",
+  "verifierRevision": "11af179a8287d978659aae07adb66aa60f64b8a6",
+  "sourceSha256": {
+    "src/demos/EvmnetRegistry.sol": "34e726dbcf112a677d37d17d04ebfbcaf26af69356271c277ccd449a3497213d",
+    "src/libraries/BLS.sol": "648f351a44699f5e23ba035d388617891a820ddb84f423af7875ed9d1ac30fa8",
+    "src/libraries/ModExp.sol": "47d46311eb25d86de97b335f9c58f936164a1311e54f2519b33225084662498a",
+    "src/libraries/Precompiles.sol": "ca7ca28f0811a20e0b67d0c7efccea0a185e05ec749ec72060ffd26769183c4f",
+    "Probe.sol": "64d0a6302edb11e1ade0c461c935bab0aabf60108103dc3a8f427dc05181dda9"
+  },
+  "compiler": "0.8.26",
+  "evmVersion": "cancun",
+  "network": {
+    "public_key": "07e1d1d335df83fa98462005690372c643340060d205306a9aa8106b6bd0b3820557ec32c2ad488e4d4f6008f89a346f18492092ccc0d594610de2732c8b808f0095685ae3a85ba243747b1b2f426049010f6b73a0cf1d389351d5aaaa1047f6297d3a4f9749b33eb2d904c9d9ebf17224150ddd7abd7567a9bec6c74480ee0b",
+    "period": 3,
+    "genesis_time": 1727521075,
+    "hash": "04f1e9062b8a81f848fded9c12306733282b2727ecced50032187751166ec8c3",
+    "groupHash": "cd7ad2f0e0cce5d8c288f2dd016ffe7bc8dc88dbb229b3da2b6ad736490dfed6",
+    "schemeID": "bls-bn254-unchained-on-g1",
+    "metadata": {
+      "beaconID": "evmnet"
+    }
+  },
+  "beacon": {
+    "round": 22951977,
+    "randomness": "3dc51a2eabd060c15b5ebd93e270c06c3c0185b2938db1fdbe68ebbf00bedde8",
+    "signature": "1c2e955bb7d3b1bcf093f8e7724e209bf79a194671a3e2617876c28a5f7e280501101c9f16859398bca0623f478ee445b9d6bfffe6ade9e7dd996baf63cf3ee0"
+  },
+  "checks": {
+    "valid_beacon_matches_sha256": true,
+    "wrong_round_rejected": true,
+    "tampered_signature_rejected": true,
+    "truncated_signature_rejected": true,
+    "pairing_precompile_present": true
+  },
+  "responses": {
+    "valid": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": "0x3dc51a2eabd060c15b5ebd93e270c06c3c0185b2938db1fdbe68ebbf00bedde8"
+    },
+    "wrongRound": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": 3,
+        "message": "execution reverted: Invalid signature",
+        "data": "0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000011496e76616c6964207369676e6174757265000000000000000000000000000000"
+      }
+    },
+    "tampered": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": 3,
+        "message": "execution reverted: Invalid signature",
+        "data": "0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000011496e76616c6964207369676e6174757265000000000000000000000000000000"
+      }
+    },
+    "truncated": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": 3,
+        "message": "execution reverted: Invalid G1 bytes length",
+        "data": "0x08c379a000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000017496e76616c6964204731206279746573206c656e677468000000000000000000"
+      }
+    },
+    "pairing": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000001"
+    }
+  }
+}
