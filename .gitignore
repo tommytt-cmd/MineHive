@@ -15,5 +15,5 @@ analysis/
 screenshots/
 *.webm
 
-lib/
+/contract/lib/
 
