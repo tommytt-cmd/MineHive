@@ -6,9 +6,7 @@ import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
-interface IBean {
-    function burn(uint256 amount) external;
-}
+import {TokenSink} from "./TokenSink.sol";
 
 /**
  * @title Staking
@@ -32,6 +30,8 @@ contract Staking is Ownable, ReentrancyGuard {
     uint256 public rewardReserve; // Includes undistributed rounding dust; never principal.
     uint256 public accYieldPerShare; // Accumulated yield per staked token (scaled by PRECISION)
     uint256 public totalYieldDistributed;
+    address public constant BURN_ADDRESS = TokenSink.ADDRESS;
+    uint256 public totalSentToSink;
 
     // ============ Config ============
 
@@ -385,7 +385,8 @@ contract Staking is Ownable, ReentrancyGuard {
         if (bean.balanceOf(address(this)) < totalStaked + rewardReserve + amount) revert UnfundedYield();
         if (totalStaked == 0) {
             // No stakers - burn the BEAN to prevent loss
-            IBean(address(bean)).burn(amount);
+            TokenSink.send(bean, amount);
+            totalSentToSink += amount;
             emit YieldBurned(amount);
             return;
         }

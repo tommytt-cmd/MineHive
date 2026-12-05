@@ -1,328 +1,180 @@
-import { useProfileRoundsQuery } from "../hooks/useHiveQueries";
-import { QueryFeedback } from "../components/QueryFeedback";
-import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useWallet } from "../hooks/useWallet";
-import { useEffect, useState } from "react";
 import {
-  ArrowRight,
-  Check,
-  Copy,
-  Hexagon,
-  LogOut,
-  Wallet,
-  X,
-} from "lucide-react";
-
-const address = "0x71C48fB1D5A30c0e0a9424D73819bE542A2F4a2F";
+  useAccountQuery,
+  useProfileRoundsQuery,
+} from "../hooks/useHiveQueries";
+import { useTransactions } from "../hooks/useTransactions";
+import { amountText, shortAddress } from "../lib/chain";
 export function Profile() {
-  const query = useProfileRoundsQuery(address);
-  const rounds = query.data ?? [];
-  const { connected, setConnected } = useWallet();
-  const [wallet, setWallet] = useState(false),
-    [copied, setCopied] = useState(false),
-    [claimed, setClaimed] = useState(false),
-    [notice, setNotice] = useState(""),
-    [filter, setFilter] = useState<"All rounds" | "Wins">("All rounds"),
-    [page, setPage] = useState(1);
+  const w = useWallet(),
+    account = useAccountQuery(),
+    q = useProfileRoundsQuery(w.address ?? ""),
+    tx = useTransactions();
   useEffect(() => {
     document.title = "Profile · HIVE";
   }, []);
-  useEffect(() => {
-    if (!wallet) return;
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setWallet(false);
-    };
-    addEventListener("keydown", escape);
-    return () => removeEventListener("keydown", escape);
-  }, [wallet]);
-  const history = filter === "Wins" ? rounds.filter((r) => r.won) : rounds;
-  const pages = Math.ceil(history.length / 6),
-    rows = history.slice((page - 1) * 6, page * 6);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(address);
-      setCopied(true);
-    } catch {
-      setNotice("Address could not be copied.");
-    }
-  };
-  const disconnect = () => {
-    setConnected(false);
-    setCopied(false);
-    setNotice("Demo wallet disconnected.");
-  };
-  if (query.isPending || query.isError)
-    return <QueryFeedback error={query.error} retry={query.refetch} />;
+  const p = account.data;
   return (
     <div className="app profile-app">
       <div className="silk" aria-hidden="true" />
-
       <main className="profile-layout">
         <div className="profile-page-title">
           <h1>Your hive</h1>
-          <span className="mock-indicator">
-            <i />
-            Demo profile
-          </span>
+          <span className="mock-indicator">Live testnet</span>
         </div>
-        <section className="profile-identity" aria-label="Wallet profile">
-          <div className="profile-avatar">
-            <Hexagon size={30} />
-            <span>H</span>
-          </div>
+        <section className="profile-identity">
           <div className="profile-wallet">
-            <span>
-              {connected ? "Demo wallet connected" : "Preview wallet"}
-            </span>
-            <div>
-              <h2>0x71C4…4a2F</h2>
-              <button
-                aria-label="Copy demo wallet address"
-                title="Copy demo wallet address"
-                onClick={copy}
-              >
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-              </button>
-            </div>
-            <p>Sample activity · No live wallet data</p>
+            <span>{w.address ? "Connected wallet" : "Wallet profile"}</span>
+            <h2>
+              {w.address
+                ? shortAddress(w.address)
+                : "Connect to view your position"}
+            </h2>
+            {w.address && <p className="wallet-address">{w.address}</p>}
           </div>
-          {connected ? (
-            <button
-              className="profile-disconnect"
-              aria-label="Disconnect demo wallet"
-              onClick={disconnect}
-            >
-              <LogOut size={16} />
-            </button>
-          ) : (
-            <button className="profile-connect" onClick={() => setWallet(true)}>
-              <Wallet size={14} />
-              Connect to preview
-            </button>
-          )}
+          <button
+            className="profile-connect"
+            onClick={() => (w.connected ? w.disconnect() : void w.connect())}
+          >
+            {w.connected ? "Disconnect" : "Connect wallet"}
+          </button>
         </section>
-        <section className="profile-summary" aria-label="Mining summary">
-          {[
-            ["Rounds played", String(rounds.length)],
-            ["Winning rounds", String(rounds.filter((r) => r.won).length)],
-            [
-              "ETH received",
-              rounds.reduce((sum, r) => sum + r.eth, 0).toFixed(4),
-            ],
-            [
-              "HIVE distributed",
-              rounds.reduce((sum, r) => sum + r.hive, 0).toFixed(2),
-            ],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <span>{label}</span>
-              <strong>{value}</strong>
-            </div>
-          ))}
-        </section>
-        <section className="profile-rewards" aria-labelledby="rewards-title">
-          <div className="profile-section-heading">
-            <h2 id="rewards-title">Available rewards</h2>
-            <span>Demo balances</span>
-          </div>
-          <div className="profile-reward-body">
-            <div className="profile-reward-value">
-              <span>
-                <img src="/assets/eth-rhc.png" alt="" />
-                ETH
-              </span>
-              <strong>{claimed ? "0.0000" : "0.0148"}</strong>
-            </div>
-            <div className="profile-reward-value">
-              <span>
-                <img src="/assets/hive-icon.svg" alt="" />
-                HIVE
-              </span>
-              <strong>{claimed ? "0.00" : "6.25"}</strong>
-              <small>From the existing reward allocation</small>
-            </div>
-            <button
-              className="profile-claim"
-              disabled={!connected || claimed}
-              onClick={() => {
-                setClaimed(true);
-                setNotice("Demo claim recorded. No transaction was sent.");
-              }}
-            >
-              {claimed ? (
-                <>
-                  <Check size={15} />
-                  Claimed
-                </>
-              ) : (
-                <>
-                  Claim rewards
-                  <ArrowRight size={15} />
-                </>
-              )}
-            </button>
-          </div>
-          <p className="profile-reward-note">
-            HIVE has a fixed supply. Rewards redistribute existing tokens; no
-            new tokens are minted.
-          </p>
-        </section>
-        <div className="profile-notice" role="status">
-          {notice ||
-            (!connected
-              ? "Connect a demo wallet to try claiming. All balances and activity shown are simulated."
-              : "This preview does not send transactions or move funds.")}
-        </div>
-        <section className="profile-history" aria-labelledby="history-title">
-          <div className="profile-section-heading">
-            <h2 id="history-title">Mining history</h2>
-            <div
-              className="profile-filters"
-              role="tablist"
-              aria-label="History filter"
-            >
-              {(["All rounds", "Wins"] as const).map((t) => (
-                <button
-                  key={t}
-                  role="tab"
-                  aria-selected={filter === t}
-                  aria-controls="profile-history-feed"
-                  id={`profile-filter-${t.replace(" ", "-")}`}
-                  onClick={() => {
-                    setFilter(t);
-                    setPage(1);
-                  }}
-                >
-                  {t}
-                </button>
+        {w.error && <p role="alert">{w.error}</p>}
+        {w.connected && (
+          <>
+            <section className="profile-summary">
+              {[
+                ["Wallet HIVE", p ? amountText(p.wallet) : "—"],
+                ["Native balance", p ? amountText(p.native, 8) : "—"],
+                ["Staked HIVE", p ? amountText(p.staked) : "—"],
+                ["Auto unspent", p ? amountText(p.remaining, 8) : "—"],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <span>{k}</span>
+                  <strong>{v}</strong>
+                </div>
               ))}
-            </div>
-          </div>
-          <div
-            role="tabpanel"
-            id="profile-history-feed"
-            aria-labelledby={`profile-filter-${filter.replace(" ", "-")}`}
-          >
-            <div className="activity-table-scroll">
-              <table className="activity-table">
-                <thead>
-                  <tr>
-                    {[
-                      "Round",
-                      "Cells",
-                      "Deployed",
-                      "ETH received",
-                      "HIVE rewards",
-                      "Result",
-                    ].map((h) => (
-                      <th scope="col" key={h}>
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id}>
-                      <td>
-                        <Link
-                          to="/"
-                          hash="activity"
-                          aria-label={`View mining activity for round ${r.id}`}
-                        >
-                          #{r.id}
-                        </Link>
-                        <small className="profile-round-time">{r.time}</small>
-                      </td>
-                      <td>{r.cells}</td>
-                      <td>
-                        {r.cost.toFixed(4)} <small>ETH</small>
-                      </td>
-                      <td>{r.eth.toFixed(4)}</td>
-                      <td>{r.hive.toFixed(2)}</td>
-                      <td>
-                        <span
-                          className={`profile-result ${r.won ? "profile-result-win" : ""}`}
-                        >
-                          {r.won ? "Won" : "Not selected"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="activity-pagination">
-              <button
-                disabled={page === 1}
-                aria-label="Previous history page"
-                onClick={() => setPage(page - 1)}
-              >
-                Previous
-              </button>
-              <span aria-live="polite">
-                Page {page} <small>of {pages}</small>
-              </span>
-              <button
-                disabled={page === pages}
-                aria-label="Next history page"
-                onClick={() => setPage(page + 1)}
-              >
-                Next
-                <ArrowRight size={13} />
-              </button>
-            </div>
-          </div>
-        </section>
-        <footer className="profile-footer">
-          <span>HIVE · Simulation preview</span>
-          <Link to="/">
-            Back to mining
-            <ArrowRight size={12} />
-          </Link>
-        </footer>
+            </section>
+            {account.error && (
+              <p role="alert">
+                Unable to refresh your balances.{" "}
+                <button onClick={() => void account.refetch()}>Retry</button>
+              </p>
+            )}
+            <section className="profile-rewards">
+              <h2>Available mining rewards</h2>
+              <div className="profile-reward-body">
+                <div className="profile-reward-value">
+                  <span>Native coin</span>
+                  <strong>{p ? amountText(p.pendingETH, 8) : "—"}</strong>
+                  <button
+                    disabled={tx.pending || !p?.pendingETH || !!account.error}
+                    onClick={() => void tx.claimETH()}
+                  >
+                    Claim native rewards
+                  </button>
+                </div>
+                <div className="profile-reward-value">
+                  <span>HIVE</span>
+                  <strong>{p ? amountText(p.pendingHIVE) : "—"}</strong>
+                  <button
+                    disabled={tx.pending || !p?.pendingHIVE || !!account.error}
+                    onClick={() => void tx.claimHIVE()}
+                  >
+                    Claim HIVE
+                  </button>
+                </div>
+              </div>
+              <p className="profile-reward-note">
+                Mining claims checkpoint your latest settled entry. HIVE rewards
+                use existing funded tokens.
+              </p>
+            </section>
+            <section className="live-account-panel">
+              <h2>AutoMiner</h2>
+              <p>
+                {p?.auto[2] ? "Active" : "Inactive"} ·{" "}
+                {String(p?.auto[7] ?? 0n)} / {String(p?.auto[6] ?? 0n)} rounds
+                executed
+              </p>
+              <p>
+                Refund credit: {p ? amountText(p.refund, 18) : "—"} native coin
+              </p>
+              <div className="live-actions">
+                <button
+                  disabled={tx.pending || !p?.auto[2]}
+                  onClick={() => void tx.stopAuto()}
+                >
+                  Stop & refund unspent funds
+                </button>
+                <button
+                  disabled={tx.pending || !p?.refund}
+                  onClick={() => void tx.refund()}
+                >
+                  Withdraw refund
+                </button>
+              </div>
+            </section>
+            <section className="profile-history">
+              <h2>Recent mining entries</h2>
+              <p className="live-data-status">
+                History covers up to 20,000 recent blocks, ending two blocks
+                behind the tip. Rewards shown are earned allocations, not
+                confirmed claims.
+              </p>
+              {q.isPending ? (
+                <p role="status">Loading on-chain history…</p>
+              ) : q.error ? (
+                <p role="alert">
+                  History unavailable.{" "}
+                  <button onClick={() => void q.refetch()}>Retry</button>
+                </p>
+              ) : (
+                <div className="activity-table-scroll">
+                  <table className="activity-table">
+                    <thead>
+                      <tr>
+                        {[
+                          "Round",
+                          "Cells",
+                          "Deployed",
+                          "Native earned",
+                          "HIVE earned",
+                          "Result",
+                        ].map((x) => (
+                          <th key={x}>{x}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {q.data?.map((r) => (
+                        <tr key={r.id}>
+                          <td>#{r.id}</td>
+                          <td>{r.cells}</td>
+                          <td>{r.cost.toFixed(8)}</td>
+                          <td>{r.eth.toFixed(8)}</td>
+                          <td>{r.hive.toFixed(4)}</td>
+                          <td>
+                            {!r.settled
+                              ? "Pending"
+                              : r.won
+                                ? "Won"
+                                : "Not selected"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!q.data?.length && (
+                    <p>No entries in the scanned block window.</p>
+                  )}
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </main>
-      {wallet && (
-        <div className="modal-backdrop" onClick={() => setWallet(false)}>
-          <section
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Connect demo wallet"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="modal-close"
-              aria-label="Close"
-              autoFocus
-              onClick={() => setWallet(false)}
-            >
-              <X size={20} />
-            </button>
-            <img
-              className="modal-logo"
-              src="/assets/hive-logo.svg"
-              alt="HIVE"
-            />
-            <h2>Preview your profile</h2>
-            <p>
-              Use a demo wallet to explore the profile and reward flow. No real
-              wallet connection or transaction is requested.
-            </p>
-            <button
-              className="wallet-option"
-              onClick={() => {
-                setConnected(true);
-                setWallet(false);
-                setNotice("Demo wallet connected. Balances are simulated.");
-              }}
-            >
-              Use demo wallet
-              <ArrowRight size={16} />
-            </button>
-          </section>
-        </div>
-      )}
     </div>
   );
 }

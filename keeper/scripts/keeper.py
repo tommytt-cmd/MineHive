@@ -8,7 +8,10 @@ import os
 from pathlib import Path
 import re
 import secrets
+import signal
+import threading
 import subprocess
+import sys
 import time
 import urllib.request
 
@@ -64,8 +67,9 @@ def fetch_beacon(round_number):
     return None
 
 class CastClient:
-    def __init__(self, rpc, chain_id, account=None, password_file=None):
+    def __init__(self, rpc, chain_id, account=None, password_file=None, keystore=None):
         self.rpc, self.chain_id, self.account, self.password_file = rpc, chain_id, account, password_file
+        self.keystore = keystore
 
     def command(self, args):
         # Do not log commands: RPC URLs and signer diagnostics can contain private data.
@@ -87,15 +91,18 @@ class CastClient:
         value = cast_data(self.command(['call', target, signature, *args, '--rpc-url', self.rpc, '--json']))
         return value if isinstance(value, list) else [value]
 
+    def signer_args(self):
+        return ["--keystore", self.keystore] if self.keystore else ["--account", self.account]
+
     def signer_address(self):
-        args = ['wallet', 'address', '--account', self.account]
+        args = ['wallet', 'address', *self.signer_args()]
         if self.password_file:
             args += ['--password-file', self.password_file]
         return self.command(args).strip().lower()
 
     def send(self, action):
         args = ['send', action.target, action.signature, *action.args, '--rpc-url', self.rpc,
-                '--chain', self.chain_id, '--account', self.account, '--json']
+                '--chain', self.chain_id, *self.signer_args(), '--json']
         if self.password_file:
             args += ['--password-file', self.password_file]
         receipt = cast_data(self.command(args))
@@ -162,9 +169,14 @@ class Keeper:
             actions.append(Action(self.treasury, 'executeBuyback()', (), 'buyback'))
         return actions
 
-    def cycle(self, execute=False):
+    def cycle(self, execute=False, stopping=lambda: False):
         succeeded = True
-        for action in self.plan():
+        actions = self.plan()
+        if not actions:
+            print(json.dumps({'event': 'idle', 'reason': 'no eligible actions'}), flush=True)
+        for action in actions:
+            if stopping():
+                break
             print(json.dumps({'event': 'action', 'mode': 'execute' if execute else 'dry-run', 'action': action.label,
                               'target': action.target, 'signature': action.signature, 'args': action.args}))
             if execute:
@@ -184,7 +196,9 @@ def main():
     for name in ('mining', 'auto-miner', 'treasury'):
         p.add_argument('--' + name, required=True)
     p.add_argument('--execute', action='store_true', help='Broadcast transactions; omitted means read-only')
-    p.add_argument('--account', help='Foundry encrypted keystore account; no raw private key argument')
+    signer = p.add_mutually_exclusive_group()
+    signer.add_argument('--account', help='Foundry encrypted keystore account; no raw private key argument')
+    signer.add_argument('--keystore', help='Explicit encrypted keystore file path')
     p.add_argument('--password-file', help='Existing signer password file, never written or logged by this script')
     p.add_argument('--watch', action='store_true')
     p.add_argument('--interval', type=int, default=15)
@@ -194,9 +208,14 @@ def main():
     a = p.parse_args()
     if not a.rpc_url or min(a.interval, a.page_size, a.max_users) <= 0:
         p.error('RPC URL and positive interval/page/user limits are required')
-    if a.execute and (not a.account or not a.password_file):
-        p.error('--execute requires --account and --password-file for noninteractive signing')
-    client = CastClient(a.rpc_url, a.chain_id, a.account, a.password_file)
+    if a.execute and (not (a.account or a.keystore) or not a.password_file):
+        p.error('--execute requires --account or --keystore, plus --password-file for noninteractive signing')
+    stopping = threading.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda *_: stopping.set())
+    sys.stdout.reconfigure(line_buffering=True)
+    print(json.dumps({'event': 'startup', 'stage': 'checking RPC and contract wiring'}), flush=True)
+    client = CastClient(a.rpc_url, a.chain_id, a.account, a.password_file, a.keystore)
     client.verify([a.mining, a.auto_miner, a.treasury])
     # Verify wiring before any broadcast.
     if client.read(a.auto_miner, 'gridMining()(address)')[0].lower() != a.mining.lower():
@@ -211,14 +230,20 @@ def main():
     client.verify([verifier])
     if client.read(verifier, 'CHAIN_HASH()(bytes32)')[0].lower() != '0x' + DRAND_CHAIN:
         raise RuntimeError('Unexpected drand network')
+    if a.execute:
+        print(json.dumps({'event': 'startup', 'stage': 'unlocking signer'}), flush=True)
     if a.execute and client.signer_address() != client.read(a.auto_miner, 'executor()(address)')[0].lower():
         raise RuntimeError('Signing account is not the configured AutoMiner executor')
     keeper = Keeper(client, a.mining, a.auto_miner, a.treasury, a.page_size, a.max_users)
     with Path(a.lock_file).open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        while True:
+        print(json.dumps({'event': 'ready', 'mode': 'execute' if a.execute else 'dry-run',
+                          'watch': a.watch, 'intervalSeconds': a.interval}), flush=True)
+        if not client.read(a.mining, 'gameStarted()(bool)')[0]:
+            print(json.dumps({'event': 'awaiting_first_round', 'reason': 'startFirstRound has not been called'}), flush=True)
+        while not stopping.is_set():
             try:
-                ok = keeper.cycle(a.execute)
+                ok = keeper.cycle(a.execute, stopping.is_set)
                 if not ok and not a.watch:
                     raise SystemExit(1)
             except (RuntimeError, subprocess.TimeoutExpired, ValueError):
@@ -227,7 +252,8 @@ def main():
                     raise SystemExit(1)
             if not a.watch:
                 break
-            time.sleep(a.interval)
+            stopping.wait(a.interval)
+        print(json.dumps({"event": "stopped"}), flush=True)
 
 if __name__ == '__main__':
     try:

@@ -5,6 +5,7 @@ import {GridMining} from "hive/GridMining.sol";
 import {Treasury} from "hive/Treasury.sol";
 import {Staking} from "hive/Staking.sol";
 import {AutoMiner} from "hive/AutoMiner.sol";
+import {MockPriceOracle} from "hive/testnet/MockPriceOracle.sol";
 import {MockHive} from "./mocks/MockHive.sol";
 import {MockDrand} from "./mocks/MockDrand.sol";
 import {MockPoolManager} from "./mocks/MockPoolManager.sol";
@@ -17,6 +18,7 @@ contract RejectingVault {
 
 abstract contract ProtocolFixture is Test {
     MockHive token;
+    MockPriceOracle oracle;
     MockDrand drand;
     MockPoolManager manager;
     GridMining mining;
@@ -30,10 +32,14 @@ abstract contract ProtocolFixture is Test {
     function setUp() public {
         vm.warp(1796370000); // After evmnet genesis; realistic publication schedule.
         token = new MockHive();
+        oracle = new MockPriceOracle();
+        oracle.setPrice(69081, 69081, true);
         drand = new MockDrand();
         manager = new MockPoolManager();
         treasury = Treasury(
-            payable(deployCode("Treasury.sol:Treasury", abi.encode(address(token), 1 ether, address(manager))))
+            payable(deployCode(
+                    "Treasury.sol:Treasury", abi.encode(address(token), 1 ether, address(manager), address(oracle))
+                ))
         );
         staking = Staking(payable(deployCode("Staking.sol:Staking", abi.encode(address(token), address(treasury)))));
         treasury.setStaking(address(staking));
@@ -155,7 +161,8 @@ contract ProtocolTest is ProtocolFixture {
         treasury.receiveVault{value: 1 ether}();
         uint256 supply = token.totalSupply();
         treasury.executeBuyback();
-        assertEq(supply - token.totalSupply(), 900 ether);
+        assertEq(token.totalSupply(), supply);
+        assertEq(token.balanceOf(treasury.BURN_ADDRESS()), 900 ether);
         assertEq(treasury.totalDistributedToStakers(), 100 ether);
         assertEq(staking.getPendingRewards(alice), 25 ether);
         assertEq(staking.getPendingRewards(bob), 75 ether);
@@ -170,7 +177,8 @@ contract ProtocolTest is ProtocolFixture {
         treasury.receiveVault{value: 1 ether}();
         uint256 supply = token.totalSupply();
         treasury.executeBuyback();
-        assertEq(supply - token.totalSupply(), 1000 ether);
+        assertEq(token.totalSupply(), supply);
+        assertEq(token.balanceOf(treasury.BURN_ADDRESS()), 1000 ether);
         assertEq(staking.totalStaked(), 0);
     }
 
@@ -214,7 +222,11 @@ contract ProtocolTest is ProtocolFixture {
 
     function testRejectsCodeFreePoolManager() public {
         vm.expectRevert(Treasury.InvalidPoolManager.selector);
-        Treasury(payable(deployCode("Treasury.sol:Treasury", abi.encode(address(token), 1 ether, address(42)))));
+        Treasury(
+            payable(deployCode(
+                    "Treasury.sol:Treasury", abi.encode(address(token), 1 ether, address(42), address(oracle))
+                ))
+        );
     }
 
     function testFuzzStakingRewardsNeverConsumePrincipal(uint96 a, uint96 b, uint96 reward) public {

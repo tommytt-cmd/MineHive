@@ -1,6 +1,6 @@
 # HIVE frontend
 
-A React and TypeScript simulation of HIVE grid mining, staking, protocol exploration, and user profiles. Wallets, rewards, balances, and transactions are simulated.
+React and TypeScript frontend for the deployed HIVE protocol on Elysium testnet (99801). Browser wallets sign mining, staking, claims and AutoMiner transactions; protocol data comes from contract reads. The HIVE token and price oracle remain test mocks.
 
 ## Run
 
@@ -15,24 +15,43 @@ npm run build
 ## Source structure
 
 - `src/components/`: shared header, bottom navigation, activity feed, leaderboard, bee, honeycomb frames, and other reusable UI.
-- `src/hooks/`: simulation clock, shared demo wallet context, and React Query data hooks.
-- `src/lib/`: pure simulation rules, navigation definitions, mock async data adapters, and the shared QueryClient.
+- `src/hooks/`: live round presentation, injected-wallet context, shared transaction state and React Query hooks.
+- `src/lib/`: testnet client/address configuration, contract ABIs, on-chain data adapters, navigation and the shared QueryClient. Old simulation helpers remain isolated fixtures.
 - `src/routes/`: Mine (`index.tsx`), Stake, Explore, Profile, and About pages.
 - `src/routes/_root.tsx`: root route and persistent layout; composes QueryClientProvider, WalletProvider, Header, Outlet, and BottomNav.
 - `src/router.tsx`: code-based TanStack Router route registration and scroll restoration.
 - `src/entry.tsx`: React entry point.
 
-## Data and state
+## Data and verification
 
-TanStack React Query caches mock protocol metrics, activity records, miners, and profile rounds. Query keys are centralized in `hooks/useHiveQueries.ts`; profile keys include the demo address. Data stays fresh for one minute and inactive queries remain cached for five minutes. Failed reads expose a retry action. Replace the adapters in `lib/mock-api.ts` when API or contract reads become available.
+TanStack React Query caches live protocol, account, activity and bounded history
+reads. Account query keys include the connected address. Reads are batched, errors
+have retry controls, and stale round data disables manual entries. Local state
+holds form selections and confirmed-result presentation only. The wallet handles
+all signing; the application does not read encrypted Foundry accounts.
 
-Local form controls, simulation timing, and preview actions remain React state. There are no server writes, so no artificial network mutations are used. Wallet connection persists across client-side page navigation; staking demo balances also persist between page visits through the root provider. Reloading resets the simulation and cache.
+The round animation follows confirmed on-chain settlement. Countdown deadlines
+come from the current round and chain timestamp. Unsettled rounds remain in the
+resolving state; there is no deterministic client-selected winner.
 
-## Simulation and verification
+`npm run build` checks TypeScript and creates the production bundle. `npm run
+test:e2e` runs Playwright checks with simulated RPC/wallet responses, covering
+missing-wallet feedback, network switching, exact staking approval/deposit,
+manual cell-index mapping, selected-cell AutoMiner budgets, round snapshots,
+resolving, verified reveal, winner, reset, empty rounds, mobile return-to-live,
+small-amount formatting and the user-provided hive.mp4 layout. Install a local
+Playwright Chromium with `npx playwright install chromium`, or set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to an existing executable.
 
-The round lifecycle is loading → betting → resolving → reveal → winner → reset. Use the simulation controls to pause, change speed, preview a reveal, or restart. Outcomes are deterministic; no blockchain randomness or real transactions are used.
-
-`npm run build` checks TypeScript and creates the production bundle. With Bun available, `bun test tests/simulation.test.ts` checks pure phase boundaries and round plans in `src/lib/simulation.ts`. Browser verification screenshots and reference captures live in `screenshots/`.
+The production build and original four wallet/browser checks pass. Round workflow
+checks are described in [ANIMATIONS.md](ANIMATIONS.md). `npm ci --dry-run --offline
+--ignore-scripts --no-audit` also passed. Live read-only desktop captures of Mine,
+Stake, Explore and Profile, plus mobile Mine/Stake captures, are in
+`screenshots/frontend-*.png`. The mobile checks found no horizontal overflow and
+no browser page exceptions. Live captures used a read-only network relay because
+direct browser egress was rate limited in this environment; some activity requests
+also hit the public provider's rate limit. Configure a higher-capacity Elysium RPC
+for reliable usage. No frontend verification transaction was sent to testnet.
 
 The bee asset is a generated derivative of the supplied illustration. See `public/assets/bee-cutout-notes.txt` for provenance. UI and animations respect reduced-motion preferences.
 
@@ -66,7 +85,7 @@ Randomness rerolls are disabled. Drand outage recovery/refund policy still requi
 
 Treasury quotes native-token input into HIVE raw units using Uniswap tick math. Its spot-versus-TWAP check compares prices in basis points, rather than comparing tick counts with basis points. Every buyback enforces a TWAP-derived minimum output for the ETH actually consumed. A partial fill keeps unspent ETH in the vault; a failed swap, inadequate output, or failed/taxed staking transfer reverts the entire transaction. Callback authentication also requires an active Treasury-initiated swap.
 
-The oracle still lives behind the existing token interface (`isTWAPReady` and `getPriceDeviation`). It must report a mature TWAP for the exact configured native-token/HIVE pool, with native token as currency0. Production oracle implementation, freshness, pool matching, liquidity depth, and Elysium execution remain integration requirements. These changes do not make a manipulable or stale oracle safe, nor do local tests prove MEV resistance. The permissionless, argument-free buyback uses an execution-time TWAP rather than a queued caller quote.
+Treasury now takes a separate immutable `IPriceOracle` address; no token oracle or burn methods are needed. It must report a mature TWAP for the exact configured native-token/HIVE pool, with native token as currency0. Production oracle implementation, freshness, pool matching, liquidity depth, and Elysium execution remain integration requirements. These changes do not make a manipulable or stale oracle safe, nor do local tests prove MEV resistance. The permissionless, argument-free buyback uses an execution-time TWAP rather than a queued caller quote.
 
 Staking tracks `rewardReserve` independently of `totalStaked`. New distributions must have additional token backing; existing rewards and principal cannot be reused to announce new yield. Transfers into staking must deliver their exact declared amount. Claims and compounds decrease the reserve only by amounts actually paid or moved into principal; unpaid rewards remain owed. A zero-value claim or compound reverts, including any executor fee deduction. Principal withdrawals revert when principal backing is insufficient. Conservative rounding dust remains reserved.
 
@@ -78,30 +97,49 @@ AutoMiner now accounts separately for active deposits (`remainingDeposits` / `to
 
 Executor fee changes do not alter existing configs. Bounds prevent deposit/round truncation, batch failures roll back only the failing user's attempt, and fees can only be collected from the earned-fee balance. `accountedETH()` sums all active deposits, refund credits, and earned fees. Donations are not spendable user budgets. Switching the game while users have active configurations is rejected.
 
-The keeper uses Python's standard library and Foundry `cast`. It verifies the chain, contract code, reciprocal wiring, and (for broadcasting) the configured executor account. It advances expired empty rounds, fetches the exact committed drand beacon without replacement, relays its signature for on-chain verification, settles verified rounds, executes funded AutoMiner configurations, forwards vault fees, and executes eligible buybacks. User pagination rotates across bounded cycles. Low-funding warnings and transaction results are JSON log lines; alerts are not sent to external services.
-
-Read-only, one-cycle example, from the repository root after the contracts are deployed:
-
-```sh
-export HIVE_RPC_URL=https://testnet-rpc.elysium.kinetiq.xyz
-python3 contract/scripts/keeper.py \
-  --mining "$MINING_ADDRESS" \
-  --auto-miner "$AUTOMINER_ADDRESS" \
-  --treasury "$TREASURY_ADDRESS"
-```
-
-Add `--watch --interval 15` for continuous planning. Transactions require explicit `--execute --account ACCOUNT_NAME --password-file /existing/protected/password-file`. Use an existing encrypted Foundry keystore for the configured executor, not a raw private key argument. The script never writes credentials. It takes a local file lock to prevent duplicate processes on the same host; multiple hosts require separate coordination. It does not run as a service until an operator starts it.
-
-Planned actions are separate transactions and can become stale; failures are logged and state is re-read next cycle. Funds forwarded or rounds settled in one cycle can make new actions eligible in a later cycle. Operations-fee withdrawal and executor-fee collection remain explicit operator actions. Random AutoMiner cells are sampled by the executor; drand determines round outcomes only. There is no VRF subscription. Beacon availability and the unresolved outage/refund policy remain operational considerations.
-
-Local keeper tests:
-
-```sh
-python3 -m unittest discover -s contract/scripts -p 'test_keeper.py' -v
-```
-
-Keeper policy is tested with a fake read/send client, and the Solidity suite tests a two-round deployment → settlement → fee forwarding → buyback → staking distribution lifecycle. This is not a live Elysium keeper run. No keeper transactions were broadcast during implementation.
+The off-chain keeper now lives in [`keeper/`](keeper/README.md), with its scripts, tests, configuration and hosting guides. See its README for local execution and deployment.
 
 ## Drand migration
 
 See [the integration notes](contract/docs/DRAND-MIGRATION.md) for constructor changes, beacon timing, keeper behavior and security limits. This changes deployment/ABI configuration; existing deployments are not upgraded.
+
+## Elysium deployment preparation
+
+See [the deployment runbook](contract/docs/DEPLOYMENT.md) and
+[public environment template](contract/.env.example). The plain test ERC20 has neither burn nor oracle methods. Treasury uses a separate
+oracle and sends scarcity allocations to the fixed burn address without reducing totalSupply. Scripts do not fund or start rounds.
+
+## Live Elysium testnet frontend
+
+The app reads the verified deployment on chain **99801**. Public contract addresses
+are in `src/lib/chain.ts`; ABIs in `src/lib/contracts` are generated from Foundry
+artifacts. `VITE_HIVE_RPC_URL` may override the public testnet RPC (see the root
+`.env.example`). Set that public variable in Vercel if using a browser-accessible
+RPC of your own. Vite variables are public; never put a private key, signer password
+or server RPC secret in them. The configured native label is ETH/test native coin,
+as used by the deployment runbooks.
+
+Connect an injected Ethereum-compatible browser wallet. The app requests Elysium
+network switching and account access, simulates calls, asks the wallet to sign,
+waits for a successful receipt and refreshes React Query data. Stake approvals
+use the entered amount. A shared transaction lock prevents simultaneous app writes.
+No keystore is loaded in the browser. Stop a keeper sharing the same signer before
+manual writes, or operate the keeper with a separate executor account.
+
+Mining uses actual round deadlines, cell deposits and drand settlement results.
+The animation presents confirmed results; it does not select a winner. Manual
+entries convert visible cells 1–25 into contract cells 0–24. Auto config uses the
+Select mask and currently requires zero executor fees, matching the verified test
+deployment. Staking, mining claims, auto cancellation and completed-run refunds
+use their deployed contract methods. The token and separate price oracle remain
+test mocks. There is no price feed, retail swap page or guaranteed APR.
+
+Activity shows the latest 20 rounds. Wallet history and rankings scan up to 20,000
+recent blocks, two blocks behind the tip, in 2,000-block requests. Rankings show
+earned allocations, not claims or profit. This bounded browser scan is not a full
+indexer or an all-time leaderboard; large deployments need an indexed API. RPC
+errors are visible and never replaced with synthetic financial data.
+
+Persistent keeper hosting: [Linux service deployment guide](keeper/docs/KEEPER-DEPLOYMENT.md).
+
+Railway hosting: [Deploy the keeper on Railway](keeper/docs/RAILWAY-KEEPER.md).

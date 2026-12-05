@@ -140,3 +140,89 @@ ffmpeg -framerate 1 -i analysis/frames/second-%04d.png -vf 'scale=384:216,tile=4
 ```
 
 No implementation should proceed until the two-round evidence gap is resolved or explicitly accepted.
+
+
+## HIVE live-round presentation fixes
+
+These notes describe the HIVE frontend, separately from the original reference
+video analysis above. The browser was observed against the live testnet through
+round 33 advancing to round 34. Both rounds were empty: they remained resolving
+until the keeper advanced them, and correctly displayed no winning cell. There
+were no page exceptions. RPC delays/stale snapshots limited live observation; a
+funded live settlement was not observed during this check.
+
+The funded-round workflow is checked in Chromium with controlled RPC responses
+through the actual React page and CSS/Framer Motion animations. This is a frontend
+replay, not evidence of a new on-chain funded settlement.
+
+| State | Trigger and duration | Presentation |
+| --- | --- | --- |
+| Betting | Current on-chain deadline is still in the future | Deadline uses chain time sampled when the block arrives. Urgency remains yellow at 10 seconds and danger red at 5 seconds. |
+| Resolving | Deadline expires; duration depends on beacon and keeper | Entry controls lock, but the board remains bright. Bee searches without choosing a winner. Status distinguishes waiting for the committed beacon, verified beacon awaiting settlement, and empty round awaiting advancement. |
+| Reveal | A settled, nonempty previously displayed round arrives | Freeze that round and its deposits atomically; scattered groups of three lose every 420ms after a 600ms lead-in. Bee approaches the verified winning cell once over 4800ms. No new-round board flashes first. |
+| Winner | 4800ms after reveal starts; holds for 5000ms | All 24 losers are recessed. The winning hexagon flips and pulses with its existing hexagonal outline. Bee stays at that winner instead of repeating its approach. |
+| Reset | 9800ms after reveal starts; lasts 700ms | Winner and loser treatments clear, the reset glyph replaces the countdown, and the bee returns to hover. |
+| Next round | Presentation ends at 10500ms, or user chooses Return to live round | Show the latest accepted round, real remaining time and current deposits. Clear old selections/highlights. The next live round countdown is also shown during the previous result. |
+
+An initial page load does not replay a stale previous result. Empty rounds never
+create a winner reveal. Older block/round responses cannot roll the display back.
+If polling skips rounds, the exact participating round previously displayed is
+fetched before its result is presented. Per-round account reads preserve the
+user’s contribution during the previous result. Reduced-motion preference keeps
+the bee static while preserving the verified result and phase timing.
+
+Regression checks live in `tests/round-workflow.spec.ts`. The initial recording
+and extracted frames are under `screenshots/round-workflow-before/`; corrected
+workflow screenshots are produced under `test-results/` by the browser tests.
+
+
+## User-provided HIVE reference — hive.mp4
+
+This section supersedes the bee-flight and normal status-layout decisions in the
+previous HIVE fixes section. Source: `/mnt/c/Users/HP/Downloads/Telegram Desktop/hive.mp4`,
+35.7 seconds, 496 × 848, 30 fps. FFmpeg extracted sequential PNGs at 2 fps; every
+sequence was inspected in order, including individual reveal/winner/reset images.
+Times below have approximately 0.5-second sampling precision.
+
+| Clip time | Observed state and effects |
+| --- | --- |
+| 0–~12s | Countdown begins at 00:13. Bee hovers above the top middle hexagon. Numbers roll as deposits change. Timer becomes amber around 10 seconds and red at 5 seconds. |
+| ~12–24s | RESOLVING with three gold dots. All cells remain full size and bright. Bee repeatedly searches across the whole grid; no cells disappear at zero. |
+| ~24–28.8s | REVEALING keeps the same three dots. Spatially scattered groups of cells flash, shrink and darken. The bee continues its search loop throughout elimination, without approaching the winner early. |
+| ~28.8–33.8s | WINNER #15. The final hexagon flips gold and emits expanding hexagonal pulses. The bee travels to it over roughly 0.8 seconds, then hovers just above it. The header, stats and grid keep their positions. |
+| ~33.8–34.5s | NEXT ROUND shows a numeric 01:00. All hexagons return to full size and brightness together. The bee returns toward the top center. Old amounts briefly remain before rolling to the next values. |
+| ~34.5–35.7s | CLOSES IN resumes. New deposits roll in, and normal top-center bee hovering resumes. |
+
+The interface is compact: shared header, round clock/pool, Total/Yours row, then
+the board. No testnet banner, normal round-status paragraph, settlement paragraph
+or result bar occupies space above the board. Error/retry feedback remains visible
+when needed. Return-to-live is a quiet action in the existing grid toolbar.
+Amounts normally use four decimals; tiny nonzero testnet amounts retain extra
+precision so they do not appear to be zero.
+
+Live differences from the simulated clip: actual on-chain remaining time is shown
+during reset (01:00 only when 60 seconds really remain); settlement delays are not
+forced to 12 seconds. Winner rewards use the contract's native winnings. The
+clip's mock pool, per-cell counters and Roll 432 / 750 are not fabricated for live
+data. The existing stable snapshots and skipped-poll recovery are retained.
+
+`tests/round-workflow.spec.ts` now checks searching through elimination, landing
+after the winner flip, numeric reset, stable grid placement, and a 390 × 667 mobile
+reference sequence (the source recording has the same aspect ratio).
+
+
+## Empty-round flow
+
+When an active round closes with zero deposits, the clock shows **No entries this
+round** beneath **ROUND CLOSED**. Cells stay bright and the bee stays in its idle
+hover; no search, elimination or winner is implied. The frontend waits for the
+keeper's confirmed next-round snapshot. It then plays only the existing brief
+reset animation for 700ms, keeps the empty-round message in the reward area during
+that transition, and automatically resumes the latest on-chain countdown.
+
+Initial page loads do not replay old empty rounds. Repeated polling does not
+restart the reset. Empty rounds have no winning-cell value or loser sequence in
+the presentation state. Desktop and mobile browser regressions cover the visible
+message, locked entry controls, idle bee, reset animation, automatic next round,
+and absence of winner/elimination highlights. Contract and keeper logic are
+unchanged.

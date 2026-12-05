@@ -35,7 +35,8 @@
     "network": "Elysium testnet",
     "buybackExchange": "Uniswap v4",
     "poolManagerAddress": "0x460dC65500ab1CA1d61100c47DDeA23a6FFDE8C7",
-    "jackpotSettlementOrder": "Add the current funded eligible round\u2019s 10 HIVE before checking the 1-in-777 trigger; pay the full pot and reset it to zero."
+    "jackpotSettlementOrder": "Add the current funded eligible round\u2019s 10 HIVE before checking the 1-in-777 trigger; pay the full pot and reset it to zero.",
+    "scarcityMechanism": "Treasury and Staking transfer allocation to fixed 0x000000000000000000000000000000000000dEaD; no token burn method required; ERC20 totalSupply remains unchanged."
   },
   "pending": {
     "tokenDecimals": null,

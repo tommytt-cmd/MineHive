@@ -83,7 +83,7 @@ liveness assumptions. EVM compatibility is not an audit or a fairness proof.
 - `forge test --root contract --offline -vv`: real beacon acceptance, invalid
   signatures/rounds/lengths, production settlement and claims, commitment
   timing, early/duplicate/stale submissions, existing economics and AutoMiner.
-- `python3 -m unittest discover -s contract/scripts -p test_keeper.py -v`.
+- `python3 -m unittest discover -s keeper/scripts -p test_keeper.py -v`.
 - `python3 contract/scripts/verify-contract-deps.py`.
 
 Local verification completed December 4, 2026: 69 Solidity tests passed,

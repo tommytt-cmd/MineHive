@@ -1,0 +1,32 @@
+[Unit]
+Description=HIVE Elysium testnet keeper
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=hive-keeper
+Group=hive-keeper
+WorkingDirectory=/opt/hive-keeper
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/hive-keeper/keeper.env
+LoadCredential=keystore-password:/etc/hive-keeper/keystore-password
+RuntimeDirectory=hive-keeper
+StateDirectory=hive-keeper
+UMask=0077
+ExecStart=/usr/bin/python3 -u /opt/hive-keeper/keeper.py \
+  --chain-id 99801 \
+  --mining ${HIVE_MINING_ADDRESS} --auto-miner ${HIVE_AUTOMINER_ADDRESS} \
+  --treasury ${HIVE_TREASURY_ADDRESS} \
+  --execute --account ${HIVE_KEEPER_ACCOUNT} --password-file %d/keystore-password \
+  --watch --interval 15 --lock-file /run/hive-keeper/keeper.lock
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=100
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

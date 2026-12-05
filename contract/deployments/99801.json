@@ -1,0 +1,146 @@
+{
+  "autoMiner": "0x867045EB453f180a9a57d47C9c2c48938ea2B14d",
+  "buybackThresholdWei": 10000000000000,
+  "chainId": 99801,
+  "drandVerifier": "0xAe2eC7F8B8B930bF6164c1E7cDFB9ff556B1180c",
+  "executor": "0xD47BbFac6b4a118800Db9734A7ca933029938c64",
+  "executorFeeBps": 0,
+  "executorFlatFeeWei": 0,
+  "mining": "0xE4CaB43F2E09bFce16D5a2D50BAcE1354C381463",
+  "operations": "0xD47BbFac6b4a118800Db9734A7ca933029938c64",
+  "owner": "0xD47BbFac6b4a118800Db9734A7ca933029938c64",
+  "poolManager": "0x460dC65500ab1CA1d61100c47DDeA23a6FFDE8C7",
+  "priceOracle": "0xfd14B4Fa6987A3108B33F5627532066E0F967b2A",
+  "stage": "manual_mining_staking_buyback_and_autominer_refunds_validated",
+  "staking": "0x185Ae7f9f93f62873af8503b6d734b4bB02B7c74",
+  "token": "0xB5C3dc9C04dBB322f3D200CEa166C979B3388bB2",
+  "treasury": "0xc3703e80b800708C977dDF6032ef1456efD25647",
+  "status": "broadcast_receipts_successful",
+  "transactionHashes": [
+    "0xc775e5ca966138595ad6d3dc68aae689215c93c68105a57080c80c7929c0d2b3",
+    "0x98fe60304459a6d25b6e83f3654c08ee8b9b5f97c098bc56de1d3b13f1048c31",
+    "0xc0c150e9f8731347a4953fb3125dcd6dcf82da30f69076daafc4e1b35e38cbe0",
+    "0x6499ee7d54a53ec8e0ed00ec102f34bfa239b463c1a3a70ba445b58faeee5cc5",
+    "0x0638125dd5b7de51743ce3c7db59aafbc2a031bf71325fa04993c1d8ba423b1b",
+    "0x76bbe1f43ab93bb1acb3612c7cc2ccb0579ed0a52beca46da2437388995db72b",
+    "0xd600861e520f7106b5560a235b356757ba25b5696a366f1797749798ae8ccd9c",
+    "0xd2f907dea01aeea1224488d30af7936757f3e31896bf8bd58de1ed68ac6b9d28"
+  ],
+  "wiringVerification": {
+    "treasuryToMining": true,
+    "treasuryToStaking": true,
+    "miningToAutoMiner": true,
+    "gameStarted": false
+  },
+  "activationVerification": {
+    "availableRewardFundingRaw": "100000000000000000000000000",
+    "poolConfigSet": true,
+    "gameStarted": false,
+    "transactions": {
+      "poolConfig": "0x35f3f9dc7af0f9f490b5a8bbcb33241c7bab82ea7f6727d1fde608ae712e221a",
+      "approve": "0x88f32dbeaa51657548820cb28a2471ac6d7036bfe00788888a35668d6a9ab6b7",
+      "fundRewards": "0xd10b6c34c8966d6258edbe1b94254fd2db46e2572376337884287c735f3dc672"
+    },
+    "startFirstRoundTransaction": "0x94409dfe0156042ddd28c4324125e2ccd4c4a52562beef99d037acb12416b392"
+  },
+  "keeperPreflight": {
+    "readOnlyCyclePassed": true,
+    "broadcast": false,
+    "liveBeaconSettlementTested": false
+  },
+  "keeperExecution": {
+    "source": "user supplied successful receipts and keeper log",
+    "emptyRoundResetTransaction": "0x5de00e989eea0a54219148c5651082ad80f1f0b3f09b5e6d0e38bd511b6f4b4b",
+    "liveBeaconSettlementTested": false
+  },
+  "liveRoundVerification": {
+    "roundId": 5,
+    "entryTransaction": "0x95bc3a8f3898fe192608fa86a92f8f6bf47ec78e364e28cc0fc3f68fb7c4274c",
+    "totalDeployedWei": "2500000000000",
+    "minerCount": 1,
+    "randomnessReady": true,
+    "settled": true,
+    "winningCell": 1,
+    "enteredCell": 0,
+    "winnersDeployedWei": "0",
+    "nextRoundObserved": 6,
+    "scope": "RPC state verified; settlement changed during diagnostic checks; claims and staking/buyback not yet validated"
+  },
+  "stakingBuybackForkValidation": {
+    "passed": true,
+    "forkBlock": 33953037,
+    "broadcast": false,
+    "syntheticVaultFundingWei": "12000000000000",
+    "stakeRaw": "100000000000000000000",
+    "sinkIncreaseRaw": "1298249272559399833",
+    "stakingYieldClaimedRaw": "144249919173266600",
+    "principalWithdrawalVerified": true,
+    "totalSupplyUnchanged": true,
+    "liveStakingBuybackAndClaimReceiptsPending": true
+  },
+  "liveWinningRoundVerification": {
+    "roundId": 11,
+    "entryTransaction": "0x928ff8bb2f81d459c0944d418c06d0b7662b6b194303a3dbb3efdef117d02fb8",
+    "settled": true,
+    "winningCell": 11,
+    "entryCoversAllCells": true,
+    "totalDeployedWei": "125000000000000",
+    "hiveClaimRaw": "100000000000000000000",
+    "hiveClaimTransaction": "0xdd50c214320caf79ce316a975f787fe86e91ac87ff282a87e9a62b73d9181b2b",
+    "nativeClaimWei": "111870000000000",
+    "nativeClaimTransaction": "0x536187075699e58f5d3a74868bb1bdb3208e6040f5d7db4cfd09e738c6ffa09d",
+    "source": "Round state read through RPC; claim amounts and successful receipts from supplied output"
+  },
+  "liveBuybackVerification": {
+    "totalBuybacks": 1,
+    "vaultedNativeWei": "0",
+    "totalSentToSinkRaw": "1287491453097008919",
+    "totalDistributedToStakersRaw": "143054605899667658",
+    "totalStakedRaw": "100000000000000000000",
+    "walletPendingYieldRaw": "143054605899667600",
+    "stakingYieldClaimAndWithdrawalPending": false
+  },
+  "liveStakingExitVerification": {
+    "yieldClaimTransaction": "0xf45969845363c151a1cce8b48ccaa091bb1d56bd185fd8c60db36810f7b3222e",
+    "yieldClaimRaw": "143054605899667600",
+    "withdrawTransaction": "0xa3c9be6ee947515c79ff59caa2332fc6f7669cbc7f89ba05498dc0fea84fff03",
+    "principalWithdrawnRaw": "100000000000000000000",
+    "totalStakedAfterRaw": "0",
+    "walletPendingYieldAfterRaw": "0",
+    "tokenTotalSupplyRaw": "1000000000000000000000000000",
+    "scope": "Successful supplied receipts; post-withdrawal staking and supply getters independently checked via RPC"
+  },
+  "autoMinerForkValidation": {
+    "forkBlock": 33954801,
+    "passed": 2,
+    "broadcast": false,
+    "selectedCellEntryVerified": true,
+    "partialRunRefundWei": "5000000000001",
+    "completedRunCreditWei": "1",
+    "noDoubleRefundVerified": true,
+    "unauthorizedExecutorRejected": true,
+    "feesUnchanged": true,
+    "liveAutoMinerReceiptsPending": true
+  },
+  "autoMinerLiveVerification": {
+    "cancellationConfigTransaction": "0x6c48baa19bf2df565e4b1188b9f6fd72e8bc9feeb7755837e349923e1c50a9fd",
+    "cancellationRefundTransaction": "0x2fd8b7c3981a4eae99e5e92e27a8733361408d9b8172b33723ed50d06d4b9a4c",
+    "cancelledDepositRefundWei": "10000000000001",
+    "completedRunConfigTransaction": "0x6cb32d131f0abfb433675e0e8fc7c11bc43145843cd51f989cfcd7e8674f2b11",
+    "strategy": 2,
+    "selectedMask": 3,
+    "numBlocks": 2,
+    "amountPerBlockWei": "2500000000000",
+    "roundsExecuted": 1,
+    "active": false,
+    "remainingDepositWei": "0",
+    "refundCreditWei": "1",
+    "refundWithdrawalPending": false,
+    "source": "Supplied successful cancellation/config receipts; current configuration and balances verified through RPC",
+    "refundCreditAfterWei": "0",
+    "accountedETHAfterWei": "0",
+    "contractBalanceAfterWei": "0",
+    "withdrawalTransactionHash": null,
+    "withdrawalVerification": "RPC post-state verified; withdrawal transaction hash not supplied"
+  }
+}

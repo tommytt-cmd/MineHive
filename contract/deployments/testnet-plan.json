@@ -1,0 +1,66 @@
+{
+  "status": "manual_mining_staking_buyback_and_autominer_refunds_validated",
+  "chainId": 99801,
+  "foundryAccount": "evm-testnet",
+  "deployerAddress": "0xD47BbFac6b4a118800Db9734A7ca933029938c64",
+  "testRoles": "Use the same test wallet for deployer, operations, executor and initial mock inventory; production roles are separate decisions.",
+  "poolManager": "0x460dC65500ab1CA1d61100c47DDeA23a6FFDE8C7",
+  "mockTokenSupply": "1000000000",
+  "tokenDecimals": 18,
+  "initialPriceHivePerNative": "100000",
+  "feePips": 3000,
+  "tickSpacing": 60,
+  "sqrtPriceX96": "25054144837504793118641380156960",
+  "tickLower": 113940,
+  "tickUpper": 116340,
+  "liquidity": "10000000000000000000",
+  "maxNativeInputWei": "2000000000000000",
+  "maxTokenInputWei": "250000000000000000000",
+  "buybackThresholdWei": "10000000000000",
+  "executorFeeBps": 0,
+  "executorFlatFeeWei": "0",
+  "mockOracleReady": true,
+  "oracleMode": "TESTNET administrator-supplied prices, not a real TWAP",
+  "needs": "Local signing unlock; no password/private key in chat.",
+  "walletPreflight": {
+    "nativeBalanceWei": "7899906552462019",
+    "gasPriceWei": "100000000",
+    "mockTokenDeploymentDryRunGas": 656297,
+    "broadcast": false
+  },
+  "localSeedVerification": {
+    "nativeSpentWei": "1848905429549948",
+    "tokensSpentWei": "183404833140444800166",
+    "smallBuybackPassed": true,
+    "scope": "Real local Uniswap v4 PoolManager with mocked price oracle; no testnet broadcast"
+  },
+  "tokenVerification": {
+    "chainId": 99801,
+    "address": "0xB5C3dc9C04dBB322f3D200CEa166C979B3388bB2",
+    "codePresent": true,
+    "totalSupplyRaw": "1000000000000000000000000000",
+    "recipientBalanceRaw": "1000000000000000000000000000"
+  },
+  "mockTokenAddress": "0xB5C3dc9C04dBB322f3D200CEa166C979B3388bB2",
+  "poolVerification": {
+    "provider": "0x710186f8b01c2d7Ca64D5a39c4788d7ADE221C06",
+    "oracle": "0xfd14B4Fa6987A3108B33F5627532066E0F967b2A",
+    "poolId": "0x8372dbd880eae58fc9cd2ff38deb023cd1dc7af8c24886f39b8aaa6b4a34a36e",
+    "activeLiquidity": "10000000000000000000",
+    "ownersMatchDeployer": true,
+    "feePips": 3000,
+    "tickSpacing": 60,
+    "mockOracleTicks": [
+      115135,
+      115135
+    ],
+    "mockOracleReady": true
+  },
+  "protocolDryRun": {
+    "passed": true,
+    "estimatedGas": 14946804,
+    "estimatedMaximumCostWei": "2989958687106804",
+    "broadcast": false,
+    "manifest": "99801.dry-run.json"
+  }
+}

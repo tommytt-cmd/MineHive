@@ -1,0 +1,8 @@
+# Explicit allowlist: excludes .env, keystores, caches, broadcasts and Solidity deps.
+**
+!Dockerfile.keeper
+!scripts/
+!scripts/keeper.py
+!deploy/
+!deploy/railway/
+!deploy/railway/start_keeper.py

@@ -1,6 +1,8 @@
 [profile.default]
 src = "src"
 test = "test"
+script = "script"
+fs_permissions = [{ access = "read-write", path = "./deployments" }]
 out = "out"
 cache_path = "cache"
 libs = ["lib"]
@@ -17,7 +19,8 @@ remappings = [
  "hive/=src/",
  "forge-std/=lib/forge-std/src/",
  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
- "@uniswap/v4-core/=lib/v4-core/"
+ "@uniswap/v4-core/=lib/v4-core/",
+ "solmate/=lib/solmate/"
 ]
 
 [fuzz]

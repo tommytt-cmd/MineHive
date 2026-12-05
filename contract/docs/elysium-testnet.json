@@ -13,7 +13,8 @@
   "treasuryConstructorArgumentOrder": [
     "_bean",
     "_buybackThreshold",
-    "_poolManager"
+    "_poolManager",
+    "_priceOracle"
   ],
   "remaining": [
     "HIVE token address",
@@ -21,5 +22,9 @@
     "Pool fee, tick spacing and hooks",
     "TWAP adapter compatibility",
     "End-to-end swap and EVM opcode compatibility"
-  ]
+  ],
+  "circulationRemoval": {
+    "address": "0x000000000000000000000000000000000000dEaD",
+    "method": "ERC20 transfer; totalSupply unchanged"
+  }
 }

@@ -1,0 +1,19 @@
+{
+  "autoMiner": "0x867045EB453f180a9a57d47C9c2c48938ea2B14d",
+  "buybackThresholdWei": 10000000000000,
+  "chainId": 99801,
+  "drandVerifier": "0xAe2eC7F8B8B930bF6164c1E7cDFB9ff556B1180c",
+  "executor": "0xD47BbFac6b4a118800Db9734A7ca933029938c64",
+  "executorFeeBps": 0,
+  "executorFlatFeeWei": 0,
+  "mining": "0xE4CaB43F2E09bFce16D5a2D50BAcE1354C381463",
+  "operations": "0xD47BbFac6b4a118800Db9734A7ca933029938c64",
+  "owner": "0xD47BbFac6b4a118800Db9734A7ca933029938c64",
+  "poolManager": "0x460dC65500ab1CA1d61100c47DDeA23a6FFDE8C7",
+  "priceOracle": "0xfd14B4Fa6987A3108B33F5627532066E0F967b2A",
+  "stage": "unfunded_unstarted_pool_unconfigured",
+  "staking": "0x185Ae7f9f93f62873af8503b6d734b4bB02B7c74",
+  "token": "0xB5C3dc9C04dBB322f3D200CEa166C979B3388bB2",
+  "treasury": "0xc3703e80b800708C977dDF6032ef1456efD25647",
+  "status": "simulation_only_not_broadcast"
+}

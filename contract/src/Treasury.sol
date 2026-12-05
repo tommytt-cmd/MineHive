@@ -15,13 +15,8 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {FullMath as Math} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 
-interface IBean {
-    function getPriceDeviation() external view returns (int24, int24, uint24);
-    function isTWAPReady() external view returns (bool);
-    function burn(uint256 amount) external;
-    function balanceOf(address account) external view returns (uint256);
-    function transfer(address to, uint256 amount) external returns (bool);
-}
+import {TokenSink} from "./TokenSink.sol";
+import {IPriceOracle} from "./IPriceOracle.sol";
 
 interface IStaking {
     function totalStaked() external view returns (uint256);
@@ -44,7 +39,9 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
 
     // ============ State ============
 
-    IBean public bean;
+    IERC20 public bean;
+    IPriceOracle public immutable priceOracle;
+    address public constant BURN_ADDRESS = TokenSink.ADDRESS;
     IStaking public staking;
     IPoolManager public immutable poolManager;
     address public gridMining;
@@ -60,6 +57,7 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
     uint256 public slippageBps;
 
     // Stats
+    // Legacy ABI name: tokens sent to BURN_ADDRESS, not a reduction of ERC20 totalSupply.
     uint256 public totalBurned;
     uint256 public totalDistributedToStakers;
     uint256 public totalBuybacks;
@@ -97,10 +95,14 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
 
     // ============ Constructor ============
 
-    constructor(address _bean, uint256 _buybackThreshold, address _poolManager) Ownable(msg.sender) {
+    constructor(address _bean, uint256 _buybackThreshold, address _poolManager, address _priceOracle)
+        Ownable(msg.sender)
+    {
         if (_bean == address(0) || _poolManager == address(0)) revert ZeroAddress();
         if (_poolManager.code.length == 0) revert InvalidPoolManager();
-        bean = IBean(_bean);
+        if (_priceOracle.code.length == 0) revert InvalidOraclePrice();
+        priceOracle = IPriceOracle(_priceOracle);
+        bean = IERC20(_bean);
         poolManager = IPoolManager(_poolManager);
         buybackThreshold = _buybackThreshold;
         slippageBps = DEFAULT_SLIPPAGE_BPS;
@@ -166,7 +168,7 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
             return (false, "Below threshold");
         }
 
-        if (!bean.isTWAPReady()) {
+        if (!priceOracle.isTWAPReady()) {
             return (false, "TWAP not ready");
         }
 
@@ -174,7 +176,7 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
             return (false, "Pool not configured");
         }
 
-        (int24 spotTick, int24 twapTick,) = bean.getPriceDeviation();
+        (int24 spotTick, int24 twapTick,) = priceOracle.getPriceDeviation();
         uint256 spot = quoteAtTick(spotTick, 1 ether);
         uint256 twap = quoteAtTick(twapTick, 1 ether);
         if (twap == 0 || spot == 0) return (false, "Invalid oracle price");
@@ -191,14 +193,14 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
      */
     function executeBuyback() external nonReentrant {
         if (vaultedETH < buybackThreshold) revert BelowThreshold();
-        if (!bean.isTWAPReady()) revert TWAPNotReady();
+        if (!priceOracle.isTWAPReady()) revert TWAPNotReady();
         if (!poolConfigSet) revert PoolConfigNotSet();
 
         uint256 ethToSpend = vaultedETH;
         if (ethToSpend == 0 || ethToSpend > uint256(uint128(type(int128).max))) revert InvalidSwap();
         vaultedETH = 0;
 
-        (int24 spotTick, int24 twapTick,) = bean.getPriceDeviation();
+        (int24 spotTick, int24 twapTick,) = priceOracle.getPriceDeviation();
         uint256 twap = quoteAtTick(twapTick, 1 ether);
         uint256 spot = quoteAtTick(spotTick, 1 ether);
         if (twap == 0 || spot == 0) revert InvalidOraclePrice();
@@ -237,7 +239,7 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
         uint256 toStakers = beanReceived - toBurn;
 
         // Burn 90%
-        bean.burn(toBurn);
+        TokenSink.send(bean, toBurn);
         totalBurned += toBurn;
 
         // Send 10% to staking contract
@@ -249,7 +251,7 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
             totalDistributedToStakers += toStakers;
         } else {
             // If there are no stakers (or no staking contract), burn the full allocation
-            bean.burn(toStakers);
+            TokenSink.send(bean, toStakers);
             totalBurned += toStakers;
             toBurn += toStakers;
             toStakers = 0;
@@ -323,6 +325,10 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
     }
 
     // ============ View Functions ============
+
+    function totalSentToSink() external view returns (uint256) {
+        return totalBurned;
+    }
 
     function getStats()
         external

@@ -1,0 +1,16 @@
+# Build context: keeper/. No secrets are accepted as build arguments.
+FROM ghcr.io/foundry-rs/foundry:v1.8.6 AS foundry
+FROM python:3.12-slim-bookworm
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates libstdc++6 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 keeper \
+    && useradd --uid 10001 --gid keeper --no-create-home keeper
+COPY --from=foundry /usr/local/bin/cast /usr/local/bin/cast
+RUN cast --version
+WORKDIR /app
+COPY scripts/keeper.py /app/keeper.py
+COPY deploy/railway/start_keeper.py /app/start_keeper.py
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+# Startup initializes the root-owned Railway volume, then drops to UID 10001.
+ENTRYPOINT ["python3", "/app/start_keeper.py"]

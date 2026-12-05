@@ -17,3 +17,7 @@ screenshots/
 
 /contract/lib/
 
+
+# Browser test output
+test-results/
+playwright-report/

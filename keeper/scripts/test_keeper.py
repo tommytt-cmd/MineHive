@@ -126,4 +126,23 @@ class KeeperTests(unittest.TestCase):
         with contextlib.redirect_stdout(output):keeper.cycle(True)
         self.assertNotIn('secret',output.getvalue())
 
+class RailwaySignerTests(unittest.TestCase):
+    def test_explicit_keystore_used_for_address_and_send(self):
+        from keeper import Action
+        client = CastClient('rpc', 99801, password_file='/private/password', keystore='/private/keystore.json')
+        with patch.object(client, 'command', return_value='0x111') as command:
+            self.assertEqual(client.signer_address(), '0x111')
+            self.assertEqual(command.call_args.args[0], ['wallet', 'address', '--keystore', '/private/keystore.json', '--password-file', '/private/password'])
+        with patch.object(client, 'command', return_value='{"status":"0x1","transactionHash":"0xabc"}') as command:
+            self.assertEqual(client.send(Action('mining', 'reset()')), '0xabc')
+            self.assertIn('--keystore', command.call_args.args[0])
+            self.assertNotIn('--account', command.call_args.args[0])
+
+    def test_stop_request_prevents_new_broadcasts(self):
+        client = FakeClient()
+        keeper = Keeper(client, 'mining', 'auto', 'treasury')
+        with contextlib.redirect_stdout(io.StringIO()):
+            keeper.cycle(True, stopping=lambda: True)
+        self.assertEqual(client.sent, [])
+
 if __name__=='__main__':unittest.main()

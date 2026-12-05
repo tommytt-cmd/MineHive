@@ -17,6 +17,19 @@ contract HardeningTest is ProtocolFixture {
         staking.sowBean(amount);
     }
 
+    function testInexactSinkTransferRollsBackBuyback() public {
+        vault();
+        token.setTax(treasury.BURN_ADDRESS(), 100);
+        uint256 supply = token.totalSupply();
+        vm.expectRevert();
+        treasury.executeBuyback();
+        assertEq(token.totalSupply(), supply);
+        assertEq(token.balanceOf(treasury.BURN_ADDRESS()), 0);
+        assertEq(treasury.vaultedETH(), 1 ether);
+        assertEq(treasury.totalSentToSink(), 0);
+        assertEq(manager.consumed(), 0);
+    }
+
     function testMinimumOutputRejectsBadExecutionAtomically() public {
         vault();
         uint256 supply = token.totalSupply();
@@ -61,12 +74,12 @@ contract HardeningTest is ProtocolFixture {
 
     function testTickDeviationIsComparedAsPriceNotTicks() public {
         vault();
-        token.setPrice(68481, 69081, true);
+        oracle.setPrice(68481, 69081, true);
         (bool can,) = treasury.canExecuteBuyback();
         assertFalse(can);
         vm.expectRevert(Treasury.PriceDeviationTooHigh.selector);
         treasury.executeBuyback();
-        token.setPrice(68581, 69081, true);
+        oracle.setPrice(68581, 69081, true);
         (can,) = treasury.canExecuteBuyback();
         assertTrue(can);
         treasury.executeBuyback();
@@ -74,14 +87,14 @@ contract HardeningTest is ProtocolFixture {
 
     function testOracleNotReadyStopsBuyback() public {
         vault();
-        token.setPrice(69081, 69081, false);
+        oracle.setPrice(69081, 69081, false);
         vm.expectRevert(Treasury.TWAPNotReady.selector);
         treasury.executeBuyback();
     }
 
     function testFavorableSpotDoesNotWeakenOutputFloor() public {
         vault();
-        token.setPrice(70000, 69081, true);
+        oracle.setPrice(70000, 69081, true);
         manager.configure(900, 10000);
         vm.expectRevert(Treasury.OutputBelowMinimum.selector);
         treasury.executeBuyback();
@@ -220,7 +233,8 @@ contract HardeningTest is ProtocolFixture {
         staking.withdraw(100 ether);
         uint256 supply = token.totalSupply();
         donate(20 ether);
-        assertEq(token.totalSupply(), supply); // Minted donation is burned immediately.
+        assertEq(token.totalSupply(), supply + 20 ether);
+        assertEq(token.balanceOf(staking.BURN_ADDRESS()), 20 ether);
         assertEq(staking.rewardReserve(), 10 ether);
         assertEq(token.balanceOf(address(staking)), 10 ether);
         vm.prank(alice);

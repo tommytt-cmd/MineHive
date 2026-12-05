@@ -20,7 +20,7 @@ const chapters = [
       ],
       [
         "Explore at your own pace",
-        "This HIVE build is a simulation. Wallet connections, balances, deployments, and results use mock data. No ETH is sent.",
+        "This build connects to Elysium testnet. Wallet actions send real testnet transactions; HIVE and its price oracle are test mocks.",
       ],
     ],
   },
@@ -36,11 +36,11 @@ const chapters = [
       ],
       [
         "Follow the clock",
-        "The simulation allows 60 seconds for entries. Amber warns at ten seconds; red signals the final five. Entries close before the result.",
+        "The contract allows 60 seconds for entries. Amber warns at ten seconds; red signals the final five. Entries close before the result.",
       ],
       [
         "Watch the reveal",
-        "Cells fade out in waves. The winning hexagon turns gold, then the hive resets. Results here are deterministic mock outcomes, not on-chain randomness.",
+        "Cells fade out in waves. The winning hexagon turns gold, then the hive resets. The winning cell comes from a verified drand beacon committed before the betting window opens. Presentation animations follow settlement.",
       ],
     ],
   },
@@ -72,7 +72,7 @@ const chapters = [
       ],
       [
         "In this preview",
-        "The displayed token price is mock data. HIVE has no connected exchange, liquidity pool, or trade execution.",
+        "Treasury buybacks use the deployed native/HIVE Uniswap v4 pool. There is no retail swap interface or verified market-price display. The test oracle is administrator supplied.",
       ],
     ],
   },
@@ -80,15 +80,15 @@ const chapters = [
     id: "staking",
     title: "Staking",
     subtitle: "Participation beyond a single round.",
-    text: "The HIVE staking preview follows flexible deposits and proportional buyback rewards.",
+    text: "HIVE staking uses flexible deposits and proportional buyback rewards.",
     sections: [
       [
         "Understand the commitment",
-        "Deposit HIVE, withdraw at any time, and claim rewards separately. There are no duration multipliers, cooldowns, or automatic compounding in this preview.",
+        "Deposit HIVE, withdraw at any time, and claim yield separately. The frontend supports these actions without a lockup or withdrawal fee.",
       ],
       [
         "In this preview",
-        "The Stake page simulates deposits, withdrawals, and claims. APR figures are illustrative; HIVE revenue allocations are not finalized and no transactions are sent.",
+        "Staking sends wallet-signed testnet transactions. Buybacks allocate 90% of purchased HIVE to the sink and 10% to existing stakers; with no stake, all purchased tokens go to the sink. There is no guaranteed APR.",
       ],
     ],
   },
@@ -96,15 +96,15 @@ const chapters = [
     id: "tokenomics",
     title: "Tokenomics",
     subtitle: "How the pieces fit together.",
-    text: "Mining rewards, staking allocations, bonus pools, and buybacks form the reference protocol’s token economy.",
+    text: "Mining rewards are developer-funded existing HIVE. Losing deployments contribute to buybacks and the staking allocation.",
     sections: [
       [
         "A model, not a token launch",
-        "HIVE currently demonstrates the interface and round lifecycle. It does not deploy a token, enforce a supply cap, or distribute real rewards.",
+        "The test HIVE token has a fixed supply of 1 billion and no mint method. Mining distributes existing funded inventory. The initial test allocation is not evidence of developer market purchases.",
       ],
       [
         "Read the original specification",
-        "Exact supply, fee, and allocation rules belong to the reference protocol. Review its documentation separately; those rules are not implemented by this simulation.",
+        "Admin fees are 1% of deployed native coin. The vault takes 10% of losing funds after their admin deduction. Tokens sent to the sink reduce circulating balances without changing totalSupply.",
       ],
     ],
   },
