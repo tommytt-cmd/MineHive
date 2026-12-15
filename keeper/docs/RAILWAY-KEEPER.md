@@ -12,9 +12,11 @@ Commit and push these files to the private MineHive GitHub repository:
 - `keeper/requirements.txt`
 - `keeper/.dockerignore`
 - `keeper/scripts/keeper.py`
+- `keeper/scripts/network_config.py`
+- `keeper/deployments/registry.json` (including the verified `46630` deployment)
 - `keeper/deploy/railway/` (templates, bootstrap and tests only)
 
-Never commit a populated environment file, keystore, keystore password or raw private key. The Docker build context uses an explicit allowlist and copies only the keeper and bootstrap scripts into the image. Secrets are supplied at runtime; there are no credential build arguments.
+Never commit a populated environment file, keystore, keystore password or raw private key. The Docker build context uses an explicit allowlist and copies the keeper, network loader, public deployment registry, dependencies and bootstrap into the image. Secrets are supplied at runtime; there are no credential build arguments.
 
 ## 2. Create the Railway service and volume
 
@@ -26,7 +28,7 @@ Use a paid Railway plan supporting the **Always** restart policy. In Railway:
 4. Add `RAILWAY_DOCKERFILE_PATH=Dockerfile.keeper` in the service's Variables tab.
 5. Attach a small persistent volume to this service, mounted at **`/data`**. The bootstrap requires Railway's automatically supplied `RAILWAY_VOLUME_MOUNT_PATH=/data`; do not create this variable manually to bypass the check.
 6. Set **one replica in one region**, **Restart Policy: Always**, and **Serverless: disabled**. Do not configure a cron schedule, public networking, HTTP healthcheck, build command, pre-deploy command or custom start command. The Docker image entrypoint starts the keeper.
-7. For watch paths, use `/keeper/scripts/keeper.py`, `/keeper/Dockerfile.keeper`, `/keeper/.dockerignore`, `/keeper/requirements.txt` and `/keeper/deploy/railway/**`. Prefix these with `/MineHive` only for a workspace repository. This keeps frontend-only changes from restarting the keeper.
+7. For watch paths, use `/keeper/scripts/**`, `/keeper/deployments/registry.json`, `/keeper/Dockerfile.keeper`, `/keeper/.dockerignore`, `/keeper/requirements.txt` and `/keeper/deploy/railway/**`. Prefix these with `/MineHive` only for a workspace repository. This keeps frontend-only changes from restarting the keeper.
 
 The volume stores only the lock at `/data/hive-keeper/keeper.lock`; blockchain state remains authoritative. Railway volume-backed services prevent simultaneous deployments on the same volume. The lock adds a process-level guard. Neither mechanism prevents a keeper on your laptop or a different service from using the same signer: run only one keeper across all hosts.
 
@@ -40,13 +42,27 @@ Copy the contents of [`deploy/railway/keeper.env.example`](../deploy/railway/kee
 RAILWAY_DOCKERFILE_PATH=Dockerfile.keeper
 RAILWAY_DEPLOYMENT_OVERLAP_SECONDS=0
 RAILWAY_DEPLOYMENT_DRAINING_SECONDS=120
-HIVE_CHAIN_ID=99801
-HIVE_RPC_URL=https://testnet-rpc.elysium.kinetiq.xyz
+HIVE_CHAIN_ID=46630
+HIVE_RPC_URL=https://rpc.testnet.chain.robinhood.com
+HIVE_SAMPLED_ORACLE_ADDRESS=0xf73a7124596967677EBF7b3dcaf97eF413BE91eB
 HIVE_KEEPER_EXECUTE=false
 HIVE_KEEPER_INTERVAL=3
 ```
 
 Set HIVE_CHAIN_ID and HIVE_RPC_URL. The packaged deployments/registry.json supplies the contract addresses for that chain; stale legacy address variables are ignored in registry mode. Rebuild the keeper after publishing a new deployment. Seal provider keys. Leave optional WSS unset or update it to the same chain.
+
+For the current Robinhood testnet deployment, the registry should contain:
+
+| Contract | Address |
+| --- | --- |
+| GridMining | `0xc25f77365F881Dec3A4e7a48a9a8F232047B1a1c` |
+| AutoMiner | `0x9Ab7a9915Cb942caA46B885fdc47b32604B7001f` |
+| Treasury | `0xCfA81B0c22843c6fA6486a813E23D72C9E94DAe8` |
+
+Do not set `HIVE_KEEPER_ACCOUNT` or a local password-file path in Railway. The
+bootstrap uses the encrypted keystore and password variables from step 5.
+`HIVE_SAMPLED_ORACLE_ADDRESS` enables oracle maintenance and must match
+Treasury's `priceOracle()`. Its value is public; signing credentials remain sealed.
 
 The first deployment is **read-only**. With `HIVE_KEEPER_EXECUTE=false`, it validates the chain, deployed code, contract wiring and drand network, then reports eligible actions without broadcasting. It does not need signing credentials in this mode, but also does not verify a signer or its password.
 
@@ -115,6 +131,24 @@ Keep one replica and the `/data` volume attached through updates. A brief restar
 
 To pause broadcasts while keeping diagnostics running, set `HIVE_KEEPER_EXECUTE=false` and redeploy. To stop entirely, stop the deployment from Railway. Do not delete the GitHub repository, encrypted wallet backup or secrets merely to stop the process.
 
+## Sampled oracle and funding logs
+
+Keep `HIVE_SAMPLED_ORACLE_ADDRESS` set when moving from the local keeper to
+Railway. In execute mode, the keeper checks `needsUpdate()` and sends eligible
+`update()` transactions alongside its mining work. Dry-run only reports them.
+Watch for confirmed `sample pool price` actions.
+
+The current oracle uses a 900-second window, 10-second minimum interval and
+30-second maximum gap. Updates must continue throughout warmup. A gap beyond
+30 seconds or insufficient active liquidity resets its history; switching hosts
+or slow RPC/transactions can therefore delay readiness. The three-second polling
+interval is not a guarantee of successful sampling within that deadline. Mining
+can run while the oracle warms up; buybacks require oracle readiness.
+
+`low_reward_funding` is a warning against the contract's 90-day funding target.
+An `estimatedDays` value of `0` can mean less than one estimated full day remains,
+not zero tokens. Check `availableBaseUnits` and keep enough HIVE funded for rounds.
+
 ## Local validation
 
 From the `MineHive` directory:
@@ -149,7 +183,7 @@ The explicit mount-path variable in this Docker-only example simulates Railway's
 
 ## Faster resolution and optional WSS
 
-Redeploy the updated keeper code, including `requirements.txt` and the Dockerfile. Change an existing Railway `HIVE_KEEPER_INTERVAL=15` to **`3`**; existing service variables override the new default. Add **`HIVE_WS_RPC_URL`** with your Elysium testnet provider's `wss://` endpoint supporting `eth_chainId` and `eth_subscribe` / `newHeads`. Seal it if it includes a private provider key. The image installs the pinned WebSocket dependency automatically.
+Redeploy the updated keeper code, including `requirements.txt` and the Dockerfile. Change an existing Railway `HIVE_KEEPER_INTERVAL=15` to **`3`**; existing service variables override the new default. Add **`HIVE_WS_RPC_URL`** with your selected chain's `wss://` endpoint supporting `eth_chainId` and `eth_subscribe` / `newHeads`. Seal it if it includes a private provider key. The image installs the pinned WebSocket dependency automatically.
 
 Logs show `ws_connected` after chain validation and subscription. `ws_disconnected` means HTTP fallback remains active while it retries; URLs and provider diagnostics are never printed. The keeper serializes all transactions, coalesces block notifications and starts at most one planning cycle per second. It also polls after three seconds without notifications, so drand publication or a missed block event cannot stall it. This is a polling wait, not a guarantee that every cycle completes in three seconds: RPC calls and confirmations add time.
 
