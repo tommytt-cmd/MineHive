@@ -6,6 +6,7 @@ import {
   units,
   shortAddress,
   ensureReadNetwork,
+  nativeSymbol,
 } from "./chain";
 import { abi as miningAbi } from "./contracts/GridMining";
 import { abi as tokenAbi } from "./contracts/LaunchpadHiveMock";
@@ -264,7 +265,7 @@ export async function getProtocol() {
       ["Reward funding", units(funding).toLocaleString(), "HIVE"],
       ["Staked", units(totalStaked).toLocaleString(), "HIVE"],
       ["Staker allocation", units(stats[2]).toFixed(6), "HIVE"],
-      ["Vault", units(stats[0]).toFixed(8), "ETH"],
+      ["Vault", units(stats[0]).toFixed(8), nativeSymbol],
       ["Buybacks", String(stats[3]), ""],
     ] as [string, string, string][],
   };

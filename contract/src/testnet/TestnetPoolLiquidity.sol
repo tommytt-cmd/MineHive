@@ -26,7 +26,6 @@ contract TestnetPoolLiquidity is Ownable, ReentrancyGuard, IUnlockCallback {
     uint256 private maxTokens;
 
     constructor(address poolManager, address hive, uint24 poolFee, int24 spacing) Ownable(msg.sender) {
-        require(block.chainid == 99801, "Testnet only");
         require(poolManager.code.length > 0 && hive.code.length > 0, "Missing code");
         require(poolFee < 1_000_000 && spacing > 0 && spacing <= 32767, "Invalid pool config");
         manager = IPoolManager(poolManager);

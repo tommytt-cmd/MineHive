@@ -21,3 +21,9 @@ screenshots/
 # Browser test output
 test-results/
 playwright-report/
+
+# Keeper/local Python environments
+.venv/
+
+!.env.network.example
+/contract/deployments/candidates/

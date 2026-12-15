@@ -10,12 +10,29 @@ import sys
 import tempfile
 
 
+module_dir = Path(__file__).resolve().parent
+if not (module_dir / 'network_config.py').exists():
+    module_dir = Path(__file__).resolve().parents[2] / 'scripts'
+sys.path.insert(0, str(module_dir))
+from network_config import chain_id, deployment
+
+
 class ConfigurationError(Exception):
     pass
 
 
 def prepare(env, secret_dir, lock_dir):
     """Build keeper arguments and private runtime files; never log values."""
+    try:
+        identifier = chain_id(env.get('HIVE_CHAIN_ID', '99801'))
+        if 'HIVE_CHAIN_ID' in env:
+            # Registry mode: old chain-specific service variables cannot redirect this chain.
+            record = deployment(identifier, env)
+            env['HIVE_MINING_ADDRESS'] = record['mining']
+            env['HIVE_AUTOMINER_ADDRESS'] = record['autoMiner']
+            env['HIVE_TREASURY_ADDRESS'] = record['treasury']
+    except (ValueError, OSError):
+        raise ConfigurationError('Invalid chain or missing verified deployment registry') from None
     for name in ('HIVE_RPC_URL', 'HIVE_MINING_ADDRESS', 'HIVE_AUTOMINER_ADDRESS', 'HIVE_TREASURY_ADDRESS'):
         if not env.get(name):
             raise ConfigurationError(f'Missing {name}')
@@ -25,13 +42,13 @@ def prepare(env, secret_dir, lock_dir):
     execute = env.get('HIVE_KEEPER_EXECUTE', 'false').lower()
     if execute not in ('true', 'false'):
         raise ConfigurationError('HIVE_KEEPER_EXECUTE must be true or false')
-    interval = env.get('HIVE_KEEPER_INTERVAL', '15')
+    interval = env.get('HIVE_KEEPER_INTERVAL', '3')
     if not interval.isdecimal() or int(interval) < 1:
         raise ConfigurationError('HIVE_KEEPER_INTERVAL must be a positive integer')
     # Remove credentials even in dry-run mode; children do not inherit them.
     encoded = env.pop('HIVE_KEYSTORE_BASE64', '')
     password = env.pop('HIVE_KEYSTORE_PASSWORD', '')
-    args = ['--chain-id', '99801', '--mining', env['HIVE_MINING_ADDRESS'],
+    args = ['--chain-id', str(identifier), '--mining', env['HIVE_MINING_ADDRESS'],
             '--auto-miner', env['HIVE_AUTOMINER_ADDRESS'], '--treasury', env['HIVE_TREASURY_ADDRESS'],
             '--watch', '--interval', interval, '--lock-file', str(lock_dir / 'keeper.lock')]
     if execute == 'true':

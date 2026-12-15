@@ -48,8 +48,8 @@ contract DrandRoundTest is ProtocolFixture {
         uint64 beacon = mining.roundBeacon(1);
         (, uint256 end,,,,,,,) = mining.getRound(1);
         uint256 publication = mining.beaconTime(1);
-        assertGe(publication, end + 30);
-        assertLt(publication, end + 33);
+        assertGe(publication, end + mining.BEACON_DELAY());
+        assertLt(publication, end + mining.BEACON_DELAY() + mining.DRAND_PERIOD());
         deployBoth();
         vm.warp(end);
         mining.reset();
@@ -70,6 +70,40 @@ contract DrandRoundTest is ProtocolFixture {
         mining.settleRound(1);
     }
 
+    function testEveryBeaconAlignmentPreservesClosedBettingAndSettlement() public {
+        for (uint256 phase; phase < mining.DRAND_PERIOD(); ++phase) {
+            vm.warp(1796370000 + phase);
+            GridMining game = GridMining(payable(deployCode(
+                "GridMining.sol:GridMining", abi.encode(address(drand), address(token), address(treasury), operations)
+            )));
+            game.startFirstRound();
+            (, uint256 end,,,,,,,) = game.getRound(1);
+            uint256 publication = game.beaconTime(1);
+            uint64 committed = game.roundBeacon(1);
+            assertGe(publication, end + game.BEACON_DELAY());
+            assertLt(publication, end + game.BEACON_DELAY() + game.DRAND_PERIOD());
+            vm.prank(alice);
+            game.deploy{value: 0.01 ether}(cells(0));
+            vm.warp(end);
+            vm.prank(bob);
+            vm.expectRevert(GridMining.RoundNotActive.selector);
+            game.deploy{value: 0.01 ether}(cells(1));
+            game.reset();
+            assertEq(game.currentRoundId(), 1);
+            assertEq(game.roundBeacon(1), committed);
+            vm.warp(publication - 1);
+            vm.expectRevert(GridMining.BeaconNotDue.selector);
+            game.submitBeacon(1, abi.encode(bytes32(phase + 1)));
+            vm.warp(publication);
+            game.submitBeacon(1, abi.encode(bytes32(phase + 1)));
+            assertTrue(game.randomnessReady(1));
+            game.settleRound(1);
+            assertEq(game.currentRoundId(), 2);
+            (uint256 nextStart, uint256 nextEnd,,,,,,,) = game.getRound(2);
+            assertEq(nextEnd - nextStart, 60);
+        }
+    }
+
     function testDuplicateAndStaleSubmissionRejected() public {
         deployBoth();
         relay(mining, 1);
@@ -85,7 +119,7 @@ contract DrandRoundTest is ProtocolFixture {
         IDrandVerifier real = IDrandVerifier(deployCode("DrandVerifier.sol:DrandVerifier"));
         uint64 number = 22951977;
         uint256 publication = 1727521075 + (uint256(number) - 1) * 3;
-        vm.warp(publication - 90);
+        vm.warp(publication - mining.ROUND_DURATION() - mining.BEACON_DELAY());
         GridMining game = GridMining(
             payable(deployCode(
                     "GridMining.sol:GridMining",

@@ -3,6 +3,7 @@ pragma solidity ^0.8.26;
 import {ProtocolFixture} from "./Protocol.t.sol";
 import {Treasury} from "hive/Treasury.sol";
 import {Staking} from "hive/Staking.sol";
+import {V4BuybackAdapter} from "hive/V4BuybackAdapter.sol";
 
 contract HardeningTest is ProtocolFixture {
     function vault() internal {
@@ -276,5 +277,39 @@ contract HardeningTest is ProtocolFixture {
         assertEq(address(treasury).balance, 1 ether - spent);
         assertEq(token.balanceOf(address(staking)), staking.totalStaked() + staking.rewardReserve());
         assertEq(staking.rewardReserve() + treasury.totalBurned(), spent * 1000);
+    }
+
+    function testReplaceableV4BuybackAdapter() public {
+        V4BuybackAdapter adapter = new V4BuybackAdapter(address(manager));
+        adapter.setTreasury(address(treasury));
+        adapter.setPoolConfig(3000, 60, address(0));
+
+        treasury.setBuybackAdapter(address(adapter));
+        assertEq(address(treasury.buybackAdapter()), address(adapter));
+
+        stake(alice, 100 ether);
+        vault();
+        treasury.executeBuyback();
+
+        assertEq(treasury.totalBuybacks(), 1);
+        assertEq(treasury.totalBurned(), 900 ether);
+        assertEq(staking.getPendingRewards(alice), 100 ether);
+    }
+
+    function testReplaceableV4AdapterPartialFillRetainsETH() public {
+        V4BuybackAdapter adapter = new V4BuybackAdapter(address(manager));
+        adapter.setTreasury(address(treasury));
+        adapter.setPoolConfig(3000, 60, address(0));
+        treasury.setBuybackAdapter(address(adapter));
+
+        stake(alice, 100 ether);
+        manager.configure(1000, 5000);
+        vault();
+        treasury.executeBuyback();
+
+        assertEq(treasury.vaultedETH(), 0.5 ether);
+        assertEq(address(treasury).balance, 0.5 ether);
+        assertEq(treasury.totalBurned(), 450 ether);
+        assertEq(staking.getPendingRewards(alice), 50 ether);
     }
 }

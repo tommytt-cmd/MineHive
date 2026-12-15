@@ -1,5 +1,5 @@
 export const TIMING = { loading: 1800, betting: 60000, resolving: 8000, reveal: 4800, winner: 5000, reset: 700 };
-export type Phase = 'loading' | 'betting' | 'resolving' | 'reveal' | 'winner' | 'reset';
+export type Phase = 'loading' | 'betting' | 'resolving' | 'reveal' | 'winner' | 'reset' | 'waiting';
 export function roundPlan(round: number) {
   const winner = ((round * 7) % 25) + 1;
   const losers = Array.from({ length: 25 }, (_, i) => i + 1).filter(n => n !== winner);

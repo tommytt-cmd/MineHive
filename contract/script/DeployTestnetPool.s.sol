@@ -16,10 +16,10 @@ import {ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.so
 /// @notice Initialize and seed a REAL v4 pool with test assets; oracle remains explicitly mocked.
 contract DeployTestnetPool is Script {
     function run() external returns (address provider, address oracle) {
-        require(block.chainid == 99801, "Testnet only");
+        require(block.chainid == vm.envUint("HIVE_CHAIN_ID"), "Wrong chain");
         address deployer = vm.envAddress("DEPLOYER_ADDRESS");
         address token = vm.envAddress("HIVE_TOKEN_ADDRESS");
-        address manager = 0x460dC65500ab1CA1d61100c47DDeA23a6FFDE8C7;
+        address manager = vm.envAddress("POOL_MANAGER_ADDRESS");
         uint256 poolFee = vm.envUint("POOL_FEE_PIPS");
         int256 spacing = vm.envInt("POOL_TICK_SPACING");
         uint256 sqrt = vm.envUint("POOL_INITIAL_SQRT_PRICE_X96");

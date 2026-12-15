@@ -3,6 +3,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, X, Copy, Check } from "lucide-react";
 
+import { chain } from "../lib/chain";
 const chapters = [
   {
     id: "intro",
@@ -20,7 +21,7 @@ const chapters = [
       ],
       [
         "Explore at your own pace",
-        "This build connects to Elysium testnet. Wallet actions send real testnet transactions; HIVE and its price oracle are test mocks.",
+        `This build connects to ${chain.name} (${chain.id}). Wallet actions send on-chain transactions; development deployments use mock HIVE and a test price oracle.`,
       ],
     ],
   },
@@ -88,7 +89,7 @@ const chapters = [
       ],
       [
         "In this preview",
-        "Staking sends wallet-signed testnet transactions. Buybacks allocate 90% of purchased HIVE to the sink and 10% to existing stakers; with no stake, all purchased tokens go to the sink. There is no guaranteed APR.",
+        "Staking sends wallet-signed transactions. Buybacks allocate 90% of purchased HIVE to the sink and 10% to existing stakers; with no stake, all purchased tokens go to the sink. There is no guaranteed APR.",
       ],
     ],
   },

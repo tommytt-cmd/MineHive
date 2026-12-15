@@ -1,0 +1,38 @@
+{
+  "99801": {
+    "chainId": 99801,
+    "token": "0xB5C3dc9C04dBB322f3D200CEa166C979B3388bB2",
+    "poolManager": "0x460dC65500ab1CA1d61100c47DDeA23a6FFDE8C7",
+    "priceOracle": "0xfd14B4Fa6987A3108B33F5627532066E0F967b2A",
+    "drandVerifier": "0xAe2eC7F8B8B930bF6164c1E7cDFB9ff556B1180c",
+    "mining": "0xE4CaB43F2E09bFce16D5a2D50BAcE1354C381463",
+    "treasury": "0xc3703e80b800708C977dDF6032ef1456efD25647",
+    "staking": "0x185Ae7f9f93f62873af8503b6d734b4bB02B7c74",
+    "autoMiner": "0x867045EB453f180a9a57d47C9c2c48938ea2B14d",
+    "verified": true,
+    "mockAssets": true,
+    "name": "Elysium Testnet",
+    "testnet": true
+  },
+  "46630": {
+    "chainId": 46630,
+    "mining": "0xc25f77365F881Dec3A4e7a48a9a8F232047B1a1c",
+    "treasury": "0xCfA81B0c22843c6fA6486a813E23D72C9E94DAe8",
+    "autoMiner": "0x9Ab7a9915Cb942caA46B885fdc47b32604B7001f",
+    "name": "Robinhood Testnet",
+    "testnet": true,
+    "token": "0x53A9cdA195809122eDB86A37628161c4927D19Cb",
+    "drandVerifier": "0x1DAD03dfAaFA2C48724a724F2Aad35Dd6f54aAef",
+    "staking": "0x04232A2d545E6C5e03736bF6E02826460eC9d9C9",
+    "poolManager": "0x62D81f7e973486e37cdC66ad5Af7114C6e542692",
+    "priceOracle": "0xf73a7124596967677EBF7b3dcaf97eF413BE91eB",
+    "poolHooks": "0x39D4dCAc3b2B53aB77724154d68A5493993fAaCc",
+    "verified": true,
+    "mockAssets": false,
+    "stage": "active",
+    "verificationMethod": "onchain-code-and-reciprocal-wiring",
+    "poolId": "0x8bc4068eb25be75aaf12d796d9094aaad3b038018a11f045983b3844cb7d018b",
+    "poolFee": 0,
+    "poolTickSpacing": 200
+  }
+}

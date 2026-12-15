@@ -439,8 +439,8 @@ contract AutoMiner is Ownable, ReentrancyGuard {
         uint256 fee = _calculateFee(deployAmount, config.executorFeeBps, config.executorFlatFee);
 
         // Check round is still active
-        (, uint256 endTime,,,,,,,,,, bool settled) = gridMining.rounds(currentRound);
-        if (settled || block.timestamp >= endTime) revert RoundNotActive();
+        (uint256 startTime, uint256 endTime,,,,,,,,,, bool settled) = gridMining.rounds(currentRound);
+        if (settled || block.timestamp < startTime || block.timestamp >= endTime) revert RoundNotActive();
 
         _requireSolvent();
         uint256 cost = deployAmount + fee;
@@ -732,8 +732,8 @@ contract AutoMiner is Ownable, ReentrancyGuard {
 
         if (config.roundsExecuted >= config.numRounds) return (false, "Round limit reached");
 
-        (, uint256 endTime,,,,,,,,,, bool settled) = gridMining.rounds(currentRound);
-        if (settled || block.timestamp >= endTime) return (false, "Round not active");
+        (uint256 startTime, uint256 endTime,,,,,,,,,, bool settled) = gridMining.rounds(currentRound);
+        if (settled || block.timestamp < startTime || block.timestamp >= endTime) return (false, "Round not active");
 
         return (true, "");
     }

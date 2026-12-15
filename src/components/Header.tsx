@@ -3,7 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { pages } from "../lib/navigation";
 import { useWallet } from "../hooks/useWallet";
-import { shortAddress } from "../lib/chain";
+import { shortAddress, chain } from "../lib/chain";
 export function Header() {
   const [menu, setMenu] = useState(false),
     [modal, setModal] = useState(false);
@@ -43,7 +43,7 @@ export function Header() {
           </nav>
         </div>
         <div className="header-right">
-          <span className="price">Testnet</span>
+          <span className="price">{chain.name}</span>
           <button className="metal connect" onClick={() => setModal(true)}>
             {w.address ? shortAddress(w.address) : "Connect"}
           </button>
@@ -85,13 +85,13 @@ export function Header() {
             <h2>{w.connected ? "Your wallet" : "Connect wallet"}</h2>
             {w.address && <p className="wallet-address">{w.address}</p>}
             <p>
-              Use an Ethereum-compatible browser wallet on Elysium testnet
-              (99801).
+              Use an Ethereum-compatible browser wallet on {chain.name} (
+              {chain.id}).
             </p>
             {w.error && <p role="alert">{w.error}</p>}
             {w.wrongChain && (
               <p role="alert">
-                Switch to Elysium testnet before sending transactions.
+                Switch to {chain.name} before sending transactions.
               </p>
             )}
             <button

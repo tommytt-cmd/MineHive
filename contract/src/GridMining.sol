@@ -16,6 +16,8 @@ contract GridMining is Ownable, ReentrancyGuard {
     // ============ Constants ============
 
     uint256 public constant ROUND_DURATION = 60 seconds;
+    uint256 public constant RESULT_DISPLAY_TIME = 11 seconds;
+    uint256 public constant NEXT_ROUND_COUNTDOWN = 5 seconds;
     uint256 public constant MIN_DEPLOY = 0.0000025 ether;
     uint256 public constant GRID_SIZE = 25;
 
@@ -31,7 +33,7 @@ contract GridMining is Ownable, ReentrancyGuard {
     // Immutable evmnet schedule/key verifier; no owner-controlled beacon replacement.
     uint256 public constant DRAND_GENESIS = 1727521075;
     uint256 public constant DRAND_PERIOD = 3;
-    // Operational assumption: Elysium inclusion/timestamp skew stays below this buffer.
+    // Operational assumption: Target-chain inclusion/timestamp skew stays below this buffer.
     uint256 public constant BEACON_DELAY = 30 seconds;
     IDrandVerifier public immutable drandVerifier;
     mapping(uint64 => uint64) public roundBeacon;
@@ -258,7 +260,7 @@ contract GridMining is Ownable, ReentrancyGuard {
         Round storage round = rounds[currentRoundId];
 
         // Check round is active
-        if (block.timestamp >= round.endTime) revert RoundNotActive();
+        if (block.timestamp < round.startTime || block.timestamp >= round.endTime) revert RoundNotActive();
 
         uint256 numBlocks = blockIds.length;
         if (numBlocks == 0) revert NoBlocksSelected();
@@ -326,7 +328,7 @@ contract GridMining is Ownable, ReentrancyGuard {
         Round storage round = rounds[currentRoundId];
 
         // Check round is active
-        if (block.timestamp >= round.endTime) revert RoundNotActive();
+        if (block.timestamp < round.startTime || block.timestamp >= round.endTime) revert RoundNotActive();
 
         uint256 numBlocks = blockIds.length;
         if (numBlocks == 0) revert NoBlocksSelected();
@@ -637,8 +639,11 @@ contract GridMining is Ownable, ReentrancyGuard {
         currentRoundId += 1;
 
         Round storage nextRound = rounds[currentRoundId];
-        nextRound.startTime = block.timestamp;
-        nextRound.endTime = block.timestamp + ROUND_DURATION;
+        // Funded results allow the reveal/winner/reset presentation before the
+        // shared five-second countdown. Empty results only need a brief reset.
+        uint256 resultTime = rounds[currentRoundId - 1].totalDeployed == 0 ? 1 seconds : RESULT_DISPLAY_TIME;
+        nextRound.startTime = block.timestamp + resultTime + NEXT_ROUND_COUNTDOWN;
+        nextRound.endTime = nextRound.startTime + ROUND_DURATION;
 
         _commitBeacon(currentRoundId);
         _reserveRoundRewards(currentRoundId);
@@ -760,8 +765,8 @@ contract GridMining is Ownable, ReentrancyGuard {
         startTime = round.startTime;
         endTime = round.endTime;
         totalDeployed = round.totalDeployed;
-        timeRemaining = block.timestamp >= round.endTime ? 0 : round.endTime - block.timestamp;
-        isActive = gameStarted && block.timestamp < round.endTime && !round.settled;
+        timeRemaining = block.timestamp < round.startTime ? ROUND_DURATION : block.timestamp >= round.endTime ? 0 : round.endTime - block.timestamp;
+        isActive = gameStarted && block.timestamp >= round.startTime && block.timestamp < round.endTime && !round.settled;
     }
 
     // ============ Receive ============

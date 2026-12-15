@@ -1191,6 +1191,14 @@ main {
 .bee-guide{position:absolute;width:clamp(62px,14%,94px);z-index:28;pointer-events:none;transform:translate(-50%,-55%)}
 .bee-illustration{position:relative;z-index:1;transform-origin:45% 55%}
 .bee-illustration img{display:block;width:100%;height:auto;object-fit:contain;user-select:none;pointer-events:none}
+.bee-artwork{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
+.bee-wing-motion{transform-box:view-box;transform-origin:45.5% 36.5%;transition:transform .2s ease-out}
+.bee-guide[data-wings=hovering] .bee-wing-motion{animation:bee-wing-hover .28s ease-in-out infinite}
+.bee-guide[data-wings=flying] .bee-wing-motion{animation:bee-wing-flight .14s ease-in-out infinite;will-change:transform}
+.bee-guide[data-wings=resting] .bee-wing-motion{transform:none}
+@keyframes bee-wing-hover{0%,100%{transform:rotate(-4deg)scaleY(.92)}50%{transform:rotate(5deg)scaleY(1.02)}}
+@keyframes bee-wing-flight{0%,100%{transform:rotate(-13deg)scaleY(.63)}50%{transform:rotate(9deg)scaleY(1.04)}}
+@media(prefers-reduced-motion:reduce){.bee-guide .bee-wing-motion{animation:none!important;transition:none;transform:none!important;will-change:auto}}
 .bee-shadow{position:absolute;width:40%;height:7%;left:30%;bottom:9%;border-radius:50%;background:#0008;filter:blur(5px);opacity:.5}
 .bee-landed{width:clamp(58px,13%,88px)}.bee-landed .bee-shadow{opacity:.75;filter:blur(3px)}
 .bee-flying .bee-shadow{opacity:.2;transform:scale(1.4)}
@@ -1296,12 +1304,18 @@ main {
 
 /* Winner effects follow the six cell edges, never the button's rectangular box. */
 .tile-grid .is-winner>.tile{animation:sim-flip .62s cubic-bezier(.34,1.28,.42,1) both;box-shadow:none;background:none}
+/* The confirmed result must win over selection and hover on either face. */
+.tile-grid .is-winner .winner-back .hex-surface{fill:#ffe23b;animation:hive-winner-fill .62s ease-out both}
+.tile-grid .is-winner .winner-back .tile-value,.tile-grid .is-winner .winner-back .tile-meta{color:#251c05}
+.tile-grid .tile-face,.tile-grid .winner-back{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+@keyframes hive-winner-fill{0%,35%{fill:#292929}75%,100%{fill:#ffe23b}}
 .tile-grid .winner-chase{width:100%;height:100%;inset:0;border:0;border-radius:0;padding:0;background:none;mask:none;clip-path:none;box-shadow:none;animation:none;overflow:visible}
 .tile-grid .winner-chase polygon{fill:none;stroke:#fff9cc;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-dasharray:35 265;animation:hive-edge-chase 1.8s linear infinite}
 .tile-grid .is-winner .honeycomb-frame{animation:hive-gold-pulse 2s ease-in-out infinite;filter:none}
 @keyframes hive-edge-chase{to{stroke-dashoffset:-300}}
 @keyframes hive-gold-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
 @media(prefers-reduced-motion:reduce){.tile-grid .winner-chase polygon,.tile-grid .is-winner .honeycomb-frame{animation:none}}
+@media(prefers-reduced-motion:reduce){.tile-grid .is-winner>.tile,.tile-grid .is-winner .winner-back .hex-surface{animation:none}.tile-grid .is-winner{animation:none}}
 
 /* HIVE documentation, inspired by the reference About page. */
 .about-app{min-height:100vh}.about-app header nav a{text-decoration:none}.about-nav-active{color:#e5d79b}

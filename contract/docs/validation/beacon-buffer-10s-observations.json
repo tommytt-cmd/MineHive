@@ -1,0 +1,319 @@
+{
+  "checkedAtUTC": "2026-12-06T13:49:49.610541+00:00",
+  "chainId": 99801,
+  "scope": "Read-only RPC observations and eth_call verification; no transaction submission or candidate deployment.",
+  "candidateBufferSeconds": 10,
+  "deployedBufferSeconds": 30,
+  "samples": [
+    {
+      "observedAtUTC": "2026-12-06T13:48:57.675036+00:00",
+      "number": 34481608,
+      "hash": "0x9f39f5b588831bd16cffd295db5a246c6eb6dcbf560d5baca9cff5f09f6f4bed",
+      "timestamp": 1796564937,
+      "requestDurationSeconds": 0.896,
+      "localWallMinusBlockSeconds": [
+        -0.221,
+        0.675
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:48:59.426440+00:00",
+      "number": 34481612,
+      "hash": "0xcbcfe3f58890fcfe5bf838684545dae200ab2b046e6d0eddf4f73a3d0c6a3d56",
+      "timestamp": 1796564939,
+      "requestDurationSeconds": 0.751,
+      "localWallMinusBlockSeconds": [
+        -0.325,
+        0.426
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:01.172217+00:00",
+      "number": 34481618,
+      "hash": "0x96f0fc5972bb50b12de8ef6053a36308092b502bdd02654b58bdf82aad61a7f4",
+      "timestamp": 1796564940,
+      "requestDurationSeconds": 0.745,
+      "localWallMinusBlockSeconds": [
+        0.427,
+        1.172
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:02.921011+00:00",
+      "number": 34481622,
+      "hash": "0xcebfd576e0aab9fb6bd47a1314fdc8a612cd3f9a85db564c42ca310c0d5b86e4",
+      "timestamp": 1796564942,
+      "requestDurationSeconds": 0.749,
+      "localWallMinusBlockSeconds": [
+        0.172,
+        0.921
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:04.768429+00:00",
+      "number": 34481630,
+      "hash": "0x453f0ba572ccb6a09d41bc39b160400e257b9bd1ec13b3925882a579d72ca09a",
+      "timestamp": 1796564944,
+      "requestDurationSeconds": 0.847,
+      "localWallMinusBlockSeconds": [
+        -0.079,
+        0.768
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:06.526957+00:00",
+      "number": 34481638,
+      "hash": "0x7d9a0f730b10e39377d19bfd772de0384702eaeb736733796544373fc82abf45",
+      "timestamp": 1796564946,
+      "requestDurationSeconds": 0.758,
+      "localWallMinusBlockSeconds": [
+        -0.231,
+        0.527
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:08.267697+00:00",
+      "number": 34481644,
+      "hash": "0x8e872d065d09a8e5c408cfd7da538c13f9a4ce21f6d664efec6deb9680a39f01",
+      "timestamp": 1796564948,
+      "requestDurationSeconds": 0.741,
+      "localWallMinusBlockSeconds": [
+        -0.473,
+        0.268
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:10.159901+00:00",
+      "number": 34481648,
+      "hash": "0x8e11a2f9630fddb4f038c7e71bdd4f55d0b5dc049c3414f0c524de4995c76dd7",
+      "timestamp": 1796564949,
+      "requestDurationSeconds": 0.892,
+      "localWallMinusBlockSeconds": [
+        0.268,
+        1.16
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:11.928119+00:00",
+      "number": 34481655,
+      "hash": "0x8412b0f8d6fb33bb4647064f822c3964c06f52f55afd403ce6a8b06a49897d4a",
+      "timestamp": 1796564952,
+      "requestDurationSeconds": 0.768,
+      "localWallMinusBlockSeconds": [
+        -0.84,
+        -0.072
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:13.698623+00:00",
+      "number": 34481661,
+      "hash": "0xe9a804037e4a0a33a58625a0bfc9b31b1231627c8bca9939801ddf4f4833233e",
+      "timestamp": 1796564953,
+      "requestDurationSeconds": 0.77,
+      "localWallMinusBlockSeconds": [
+        -0.072,
+        0.699
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:15.533907+00:00",
+      "number": 34481666,
+      "hash": "0x954754ebd5b8a70bb0bad059a7953bead3e6ae7fed4fe4f53a847af43632e217",
+      "timestamp": 1796564955,
+      "requestDurationSeconds": 0.835,
+      "localWallMinusBlockSeconds": [
+        -0.301,
+        0.534
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:17.368264+00:00",
+      "number": 34481670,
+      "hash": "0xef225d12d2bd80264d043df49d5325a76c3d3c9d2acbe9389b918ef30abe9a67",
+      "timestamp": 1796564957,
+      "requestDurationSeconds": 0.834,
+      "localWallMinusBlockSeconds": [
+        -0.466,
+        0.368
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:19.177846+00:00",
+      "number": 34481679,
+      "hash": "0xc795691af2f67869ca60d886b7ff6d81862350f4b966e366486c3f94ceb1f474",
+      "timestamp": 1796564959,
+      "requestDurationSeconds": 0.809,
+      "localWallMinusBlockSeconds": [
+        -0.632,
+        0.178
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:21.036202+00:00",
+      "number": 34481685,
+      "hash": "0x463178f5b1b066feecbd9d9271d8d26907c2906f179ae8d941f5e44241495180",
+      "timestamp": 1796564961,
+      "requestDurationSeconds": 0.858,
+      "localWallMinusBlockSeconds": [
+        -0.822,
+        0.036
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:22.769957+00:00",
+      "number": 34481693,
+      "hash": "0xc627f9c65329f05752dedc38f3b8844e18bb0490790255289d94c0158a59a9ef",
+      "timestamp": 1796564963,
+      "requestDurationSeconds": 0.734,
+      "localWallMinusBlockSeconds": [
+        -0.964,
+        -0.23
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:24.504769+00:00",
+      "number": 34481701,
+      "hash": "0x245f9c7d651d1df0db45baefaa1337642522b3499242d6f70bf21e605f1bc9dd",
+      "timestamp": 1796564965,
+      "requestDurationSeconds": 0.735,
+      "localWallMinusBlockSeconds": [
+        -1.23,
+        -0.495
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:27.261022+00:00",
+      "number": 34481710,
+      "hash": "0x8c8f4d0b5bb7fe2fb50b00c99a1d15bc4ba35f8360656493bdf60e88dae658b9",
+      "timestamp": 1796564966,
+      "requestDurationSeconds": 1.756,
+      "localWallMinusBlockSeconds": [
+        -0.495,
+        1.261
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:28.989354+00:00",
+      "number": 34481716,
+      "hash": "0xb9ea87733a83fa6166a0cfafcb3345a31d5919e3cf5f3e25d893a7b74575a9a0",
+      "timestamp": 1796564968,
+      "requestDurationSeconds": 0.728,
+      "localWallMinusBlockSeconds": [
+        0.261,
+        0.989
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:30.812541+00:00",
+      "number": 34481719,
+      "hash": "0x451d6bb67e74d5688d34c23c1983336abf34cb14f1397c35ee3878952f2aed96",
+      "timestamp": 1796564970,
+      "requestDurationSeconds": 0.823,
+      "localWallMinusBlockSeconds": [
+        -0.01,
+        0.813
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:32.486162+00:00",
+      "number": 34481725,
+      "hash": "0x7629bdccdbd8db0f3bfbf99f0cd26452b76c3c5795f635516a0d6600bcbe871e",
+      "timestamp": 1796564972,
+      "requestDurationSeconds": 0.673,
+      "localWallMinusBlockSeconds": [
+        -0.187,
+        0.486
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:34.230615+00:00",
+      "number": 34481731,
+      "hash": "0xcdc3ae9f08b020e37ebcc14f8195abd3f2c16df2b33cb717089c18826ff6ea85",
+      "timestamp": 1796564974,
+      "requestDurationSeconds": 0.744,
+      "localWallMinusBlockSeconds": [
+        -0.514,
+        0.231
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:36.041487+00:00",
+      "number": 34481739,
+      "hash": "0x65ed1ec6210dda07243b22f3a95a9da7a080e36802d29d38810bd122f20f7d60",
+      "timestamp": 1796564975,
+      "requestDurationSeconds": 0.811,
+      "localWallMinusBlockSeconds": [
+        0.231,
+        1.041
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:37.878527+00:00",
+      "number": 34481746,
+      "hash": "0x796c87209294a0ff2cf66e6f02a19e6b1e925f15d0820294c99b06b500c7f1f0",
+      "timestamp": 1796564977,
+      "requestDurationSeconds": 0.837,
+      "localWallMinusBlockSeconds": [
+        0.042,
+        0.879
+      ]
+    },
+    {
+      "observedAtUTC": "2026-12-06T13:49:40.224226+00:00",
+      "number": 34481755,
+      "hash": "0xba4d29d24991163b01c3fc7a16531379224b8c1b06222dd3f4de641511d06fd1",
+      "timestamp": 1796564980,
+      "requestDurationSeconds": 1.219,
+      "localWallMinusBlockSeconds": [
+        -0.995,
+        0.224
+      ]
+    }
+  ],
+  "failedSamples": 0,
+  "summary": {
+    "successfulSamples": 24,
+    "minObservedLagSeconds": -0.495,
+    "medianObservedLagSeconds": 0.53,
+    "maxObservedLagSeconds": 1.261,
+    "timestampMovedBackwards": false,
+    "observedLagExceededCandidate": false
+  },
+  "safeAndFinalizedBefore": {
+    "safe": {
+      "number": 34480308,
+      "timestamp": 1796564563,
+      "hash": "0xfa5afcd7b4d2e5677379f98689cd79c9c020e71221f6c67ce539402e43065628"
+    },
+    "finalized": {
+      "number": 34480308,
+      "timestamp": 1796564563,
+      "hash": "0xfa5afcd7b4d2e5677379f98689cd79c9c020e71221f6c67ce539402e43065628"
+    }
+  },
+  "safeAndFinalizedAfter": {
+    "safe": {
+      "number": 34480308,
+      "timestamp": 1796564563,
+      "hash": "0xfa5afcd7b4d2e5677379f98689cd79c9c020e71221f6c67ce539402e43065628"
+    },
+    "finalized": {
+      "number": 34480308,
+      "timestamp": 1796564563,
+      "hash": "0xfa5afcd7b4d2e5677379f98689cd79c9c020e71221f6c67ce539402e43065628"
+    }
+  },
+  "drand": {
+    "chainHash": "04f1e9062b8a81f848fded9c12306733282b2727ecced50032187751166ec8c3",
+    "periodSeconds": 3,
+    "round": 23014637,
+    "freshSignatureVerifiedByDeployedVerifier": true
+  },
+  "securityApproval": false,
+  "limits": [
+    "Local wall clock is assumed correct and not independently attested.",
+    "Latest RPC head age is not a bound on permissible sequencer timestamp lag.",
+    "Short observations do not establish worst-case reorg, ordering or finality guarantees.",
+    "Fast inclusion and accepted signatures do not establish fairness after the beacon becomes public."
+  ]
+}

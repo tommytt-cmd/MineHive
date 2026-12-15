@@ -16,7 +16,7 @@ export function Explore() {
       <main className="explore-layout">
         <div className="explore-section-head">
           <h1>Protocol</h1>
-          <span className="mock-indicator">Live testnet</span>
+          <span className="mock-indicator">On-chain</span>
         </div>
         <section className="protocol-metrics">
           {q.data.metrics.map(([label, value, unit]) => (

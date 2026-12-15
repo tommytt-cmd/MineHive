@@ -27,17 +27,17 @@ contract DeploymentTest is Test {
         token = new MockHive();
         token.mint(address(this), 1_000_000_000 ether);
         MockPoolManager manager = new MockPoolManager();
-        vm.etch(script.POOL_MANAGER(), address(manager).code);
         config = DeployProtocol.Config(
             address(0xD00D),
             address(token),
-            script.POOL_MANAGER(),
+            address(manager),
             address(new MockPriceOracle()),
             address(0xFEE),
             address(0xE0),
             1 ether,
             0,
-            0
+            0,
+            99801
         );
     }
 
@@ -80,9 +80,9 @@ contract DeploymentTest is Test {
         script.validate(config);
     }
 
-    function testWrongPoolManagerRejected() public {
-        config.manager = address(token);
-        vm.expectRevert("Unexpected PoolManager");
+    function testMissingPoolManagerRejected() public {
+        config.manager = address(0x1234);
+        vm.expectRevert("Missing contract code");
         script.validate(config);
     }
 

@@ -11,6 +11,7 @@ import {
   REVEAL_MS,
   WINNER_MS,
   presentationDuration,
+  roundClock,
 } from "../lib/round-presentation";
 export function useLiveGame() {
   const query = useGameQuery();
@@ -46,13 +47,9 @@ export function useLiveGame() {
   const elapsed = show ? Math.max(0, now - show.at) : 0;
   const frame = show ?? state.pending;
   const round = frame?.round ?? data?.round;
-  const sampleAt = data?.clockSampleAt ?? data?.fetchedAt ?? now;
-  const estimatedTimestamp = data
-    ? Number(data.blockTimestamp) + Math.max(0, (now - sampleAt) / 1000)
-    : 0;
-  const liveSeconds = data?.started
-    ? Math.max(0, Math.ceil(Number(data.round.end) - estimatedTimestamp))
-    : 0;
+  const clock = data ? roundClock(data, now) : null;
+  const estimatedTimestamp = clock?.timestamp ?? 0;
+  const liveSeconds = clock?.liveSeconds ?? 0;
   const stale = !!data && (now - data.fetchedAt > 20000 || !!query.error);
   const phase: Phase = !data
     ? "loading"
@@ -66,9 +63,11 @@ export function useLiveGame() {
             : "reset"
       : state.pending
         ? "resolving"
-        : liveSeconds > 0 && data.started
-          ? "betting"
-          : "resolving";
+        : clock?.waiting
+          ? "waiting"
+          : liveSeconds > 0 && data.started
+            ? "betting"
+            : "resolving";
   const emptyRound =
     !!data?.started &&
     !state.pending &&
@@ -101,10 +100,16 @@ export function useLiveGame() {
     phaseElapsed:
       phase === "betting" ? Math.max(0, 60000 - liveSeconds * 1000) : elapsed,
     duration: 60000,
-    seconds: phase === "betting" || phase === "reset" ? liveSeconds : 0,
+    seconds:
+      phase === "waiting"
+        ? (clock?.nextSeconds ?? 0)
+        : phase === "betting"
+          ? liveSeconds
+          : 0,
     round: Number(round?.id ?? 0n),
     liveRound: Number(data?.id ?? 0n),
     liveSeconds,
+    nextSeconds: clock?.nextSeconds ?? 0,
     winner,
     roll: 0,
     losers,

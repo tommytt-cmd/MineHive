@@ -8,6 +8,9 @@ session file, and deletes it when the foreground keeper exits. Do not share the
 file or its contents. Keep this terminal running while testing.
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 set -a
 source deploy/keeper.env.example
 set +a
@@ -21,12 +24,9 @@ export PATH=/root/.foundry/bin:$PATH
   printf '%s' "$HIVE_KEYSTORE_PASSWORD" > "$HIVE_PASSWORD_FILE"
   unset HIVE_KEYSTORE_PASSWORD
   python3 -u scripts/keeper.py \
-    --rpc-url "$HIVE_RPC_URL" --chain-id 99801 \
-    --mining "$HIVE_MINING_ADDRESS" \
-    --auto-miner "$HIVE_AUTOMINER_ADDRESS" \
-    --treasury "$HIVE_TREASURY_ADDRESS" \
+    --rpc-url "$HIVE_RPC_URL" --chain-id "$HIVE_CHAIN_ID" \
     --execute --account "$HIVE_KEEPER_ACCOUNT" --password-file "$HIVE_PASSWORD_FILE" \
-    --watch --interval 15
+    --watch --interval 3
 )
 ```
 

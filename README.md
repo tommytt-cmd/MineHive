@@ -1,3 +1,5 @@
+For chain-portable development deployment, use [the EVM network guide](contract/docs/EVM-NETWORKS.md). Network selection uses `HIVE_CHAIN_ID` and `HIVE_RPC_URL`; verified contract addresses are published automatically for the frontend and keeper.
+
 # HIVE frontend
 
 React and TypeScript frontend for the deployed HIVE protocol on Elysium testnet (99801). Browser wallets sign mining, staking, claims and AutoMiner transactions; protocol data comes from contract reads. The HIVE token and price oracle remain test mocks.
@@ -143,3 +145,5 @@ errors are visible and never replaced with synthetic financial data.
 Persistent keeper hosting: [Linux service deployment guide](keeper/docs/KEEPER-DEPLOYMENT.md).
 
 Railway hosting: [Deploy the keeper on Railway](keeper/docs/RAILWAY-KEEPER.md).
+
+Optional live notifications: set `HIVE_WS_RPC_URL` for the keeper and public `VITE_HIVE_WS_RPC_URL` for the frontend. Game HTTP polling remains active at three seconds; see [keeper timing and deployment](keeper/docs/RAILWAY-KEEPER.md#faster-resolution-and-optional-wss).

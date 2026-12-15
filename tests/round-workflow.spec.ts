@@ -9,6 +9,7 @@ import {
   RESET_MS,
   presentationDuration,
   formatRoundAmount,
+  roundClock,
 } from "../src/lib/round-presentation";
 import type { GameSnapshot } from "../src/lib/round-presentation";
 const zero = "0x" + "0".repeat(40);
@@ -156,7 +157,7 @@ async function refresh(page: Page) {
 }
 async function setupRound(
   page: Page,
-  { empty = false, reference = false } = {},
+  { empty = false, reference = false, scheduled = false } = {},
 ) {
   const cells = reference
     ? Array<bigint>(25).fill(1600000000000000n)
@@ -201,8 +202,12 @@ async function setupRound(
       const previous = rid === 42n,
         settled = rid < id;
       return encode([
-        previous ? seconds - (reference ? 47n : 57n) : seconds + 5n,
-        previous ? seconds + (reference ? 13n : 3n) : seconds + 65n,
+        previous
+          ? seconds - (reference ? 47n : 57n)
+          : seconds + (scheduled ? 52n : 5n),
+        previous
+          ? seconds + (reference ? 13n : 3n)
+          : seconds + (scheduled ? 112n : 65n),
         previous && !empty ? total : 0n,
         previous && !empty && settled ? total : 0n,
         previous && !empty ? cells[reference ? 14 : 7] : 0n,
@@ -246,7 +251,7 @@ test.describe("round workflow in the actual browser", () => {
   test("countdown → resolving → reveal → winner → reset → live round stays coherent", async ({
     page,
   }, info) => {
-    const flow = await setupRound(page);
+    const flow = await setupRound(page, { scheduled: true });
     const app = page.locator(".mine-app");
     await page.evaluate(() => {
       (window as any).__phases = [];
@@ -272,6 +277,17 @@ test.describe("round workflow in the actual browser", () => {
       "data-bee-state",
       "searching",
     );
+    await expect(page.locator(".bee-guide")).toHaveAttribute(
+      "data-wings",
+      "flying",
+    );
+    const wings = page.locator(".bee-wing-motion");
+    const wingPose = await wings.evaluate(
+      (el) => getComputedStyle(el).transform,
+    );
+    await expect
+      .poll(() => wings.evaluate((el) => getComputedStyle(el).transform))
+      .not.toBe(wingPose);
     await expect(page.locator(".is-eliminated")).toHaveCount(0);
     await expect(page.locator(".is-winner")).toHaveCount(0);
     await expect(
@@ -308,7 +324,7 @@ test.describe("round workflow in the actual browser", () => {
     expect(
       trace.some((s: any) => s.phase === "betting" && s.round === "43"),
     ).toBe(false);
-    await flow.setTime(36000 + 1800);
+    await flow.setTime(36000 + 2300);
     await expect(page.locator(".is-eliminated")).toHaveCount(9);
     await expect(page.locator(".bee-guide")).toHaveAttribute(
       "data-bee-state",
@@ -319,7 +335,7 @@ test.describe("round workflow in the actual browser", () => {
       path: info.outputPath("reveal.png"),
       animations: "allow",
     });
-    await flow.setTime(36000 + 4900);
+    await flow.setTime(36000 + 5400);
     await expect(app).toHaveAttribute("data-phase", "winner");
     await expect(page.locator(".is-winner")).toHaveCount(1);
     await expect(page.locator(".is-winner")).toHaveAttribute("data-tile", "8");
@@ -328,6 +344,12 @@ test.describe("round workflow in the actual browser", () => {
       "data-bee-state",
       "landed",
     );
+    await expect(page.locator(".bee-guide")).toHaveAttribute(
+      "data-wings",
+      "resting",
+    );
+    await expect(wings).toHaveCSS("animation-name", "none");
+    await expect(wings).toHaveCSS("transform", "none");
     await page.waitForTimeout(900);
     const landed = await page
       .locator(".bee-guide")
@@ -337,14 +359,33 @@ test.describe("round workflow in the actual browser", () => {
       path: info.outputPath("winner.png"),
       animations: "allow",
     });
-    await flow.setTime(36000 + 9900);
+    await flow.setTime(36000 + 10400);
     await expect(app).toHaveAttribute("data-phase", "reset");
-    await expect(page.locator(".clock-content strong").first()).toHaveText(
-      "00:20",
+    await flow.setTime(47000);
+    await expect(app).toHaveAttribute("data-phase", "waiting");
+    await expect(page.locator(".clock-content small").first()).toHaveText(
+      "NEXT IN",
     );
-    await flow.setTime(36000 + 10600);
+    await expect(page.locator(".clock-content strong").first()).toHaveText(
+      "00:05",
+    );
+    await expect(
+      page.getByRole("button", { name: "Tile 1", exact: true }),
+    ).toBeDisabled();
+    await page.screenshot({ path: info.outputPath("next-in-5.png") });
+    await flow.setTime(51000);
+    await expect(page.locator(".clock-content strong").first()).toHaveText(
+      "00:01",
+    );
+    await flow.move("next", 52000);
     await expect(app).toHaveAttribute("data-phase", "betting");
     await expect(app).toHaveAttribute("data-round", "43");
+    await expect(page.locator(".clock-content strong").first()).toHaveText(
+      "01:00",
+    );
+    await expect(
+      page.getByRole("button", { name: "Tile 1", exact: true }),
+    ).toBeEnabled();
     await expect(page.locator(".is-eliminated")).toHaveCount(0);
     await expect(page.locator(".is-winner")).toHaveCount(0);
     await page.screenshot({
@@ -462,6 +503,70 @@ test.describe("hive.mp4 visual reference", () => {
     viewport: { width: 390, height: 667 },
   });
   test.setTimeout(240000);
+  for (const width of [1280, 390]) {
+    test(`winner turns from charcoal to yellow even when selected and hovered (${width}px)`, async ({
+      page,
+    }, info) => {
+      await page.setViewportSize({ width, height: width === 390 ? 667 : 720 });
+      const flow = await setupRound(page, { reference: true });
+      await flow.move("next", 36000);
+      await flow.setTime(40900);
+      const winner = page.locator('.is-winner[data-tile="15"]');
+      await expect(winner).toBeVisible();
+      const tile = winner.locator(".tile");
+      // Stress both CSS states that used to override the confirmed gold face.
+      await tile.evaluate((el) => el.classList.add("selected"));
+      const box = await tile.boundingBox();
+      await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+      const sample = async (ms: number) =>
+        tile.evaluate((el, time) => {
+          for (const node of [el, ...el.querySelectorAll("*")]) {
+            for (const animation of node.getAnimations()) {
+              animation.pause();
+              animation.currentTime = time;
+            }
+          }
+          const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+          return {
+            facing: matrix.m11,
+            depth: matrix.m13,
+            fill: getComputedStyle(
+              el.querySelector(".winner-back .hex-surface")!,
+            ).fill,
+            ink: getComputedStyle(el.querySelector(".winner-back .tile-value")!)
+              .color,
+          };
+        }, ms);
+      const front = await sample(0);
+      expect(front.facing).toBeCloseTo(1);
+      expect(front.fill).toBe("rgb(41, 41, 41)");
+      await page.screenshot({
+        path: info.outputPath("winner-front.png"),
+        animations: "allow",
+      });
+      const turning = await sample(150);
+      expect(Math.abs(turning.depth)).toBeGreaterThan(0.1);
+      expect(turning.facing).toBeLessThan(front.facing);
+      await page.screenshot({
+        path: info.outputPath("winner-turn.png"),
+        animations: "allow",
+      });
+      const back = await sample(620);
+      expect(back.facing).toBeCloseTo(-1);
+      expect(back.fill).toBe("rgb(255, 226, 59)");
+      expect(back.ink).toBe("rgb(37, 28, 5)");
+      await page.screenshot({
+        path: info.outputPath("winner-yellow.png"),
+        animations: "allow",
+      });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(tile).toHaveCSS("animation-name", "none");
+      await expect(winner.locator(".winner-back .hex-surface")).toHaveCSS(
+        "fill",
+        "rgb(255, 226, 59)",
+      );
+    });
+  }
   test("compact mobile layout follows the reference through the full result", async ({
     page,
   }, info) => {
@@ -526,4 +631,164 @@ test.describe("hive.mp4 visual reference", () => {
       ),
     ).toBe(false);
   });
+});
+
+test("WSS events coalesce refreshes, reconnect and stop cleanly", async () => {
+  const { watchHiveUpdates } = await import("../src/lib/chain-updates");
+  type Options = Parameters<
+    import("../src/lib/chain-updates").EventClient["watchEvent"]
+  >[0];
+  let options: Options | undefined;
+  let subscriptions = 0,
+    stopped = 0,
+    refreshes = 0;
+  const unwatch = watchHiveUpdates({
+    client: {
+      getChainId: async () => 99801,
+      watchEvent: (value) => {
+        options = value;
+        subscriptions++;
+        return () => {
+          stopped++;
+        };
+      },
+    },
+    addresses: ["0x1111111111111111111111111111111111111111"],
+    chainId: 99801,
+    retryMs: 10,
+    onChange: () => {
+      refreshes++;
+    },
+  });
+  try {
+    await expect.poll(() => refreshes).toBe(1);
+    expect(options?.poll).toBe(false);
+    options!.onLogs([{}]);
+    options!.onLogs([{}]);
+    options!.onLogs([{}]);
+    await expect.poll(() => refreshes).toBe(2);
+    options!.onError(Error("disconnected"));
+    await expect.poll(() => subscriptions).toBe(2);
+    await expect.poll(() => refreshes).toBe(3);
+    expect(stopped).toBe(1);
+  } finally {
+    unwatch();
+  }
+  expect(stopped).toBe(2);
+  options!.onLogs([{}]);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(refreshes).toBe(3);
+});
+
+test("wrong WSS chain and cleanup during connection never start a subscription", async () => {
+  const { watchHiveUpdates } = await import("../src/lib/chain-updates");
+  let subscriptions = 0;
+  const stopWrong = watchHiveUpdates({
+    client: {
+      getChainId: async () => 1,
+      watchEvent: () => {
+        subscriptions++;
+        return () => {};
+      },
+    },
+    addresses: [],
+    chainId: 99801,
+    onChange: () => {},
+    retryMs: 10,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  stopWrong();
+  expect(subscriptions).toBe(0);
+  let resolveChain!: (chain: number) => void;
+  const stopPending = watchHiveUpdates({
+    client: {
+      getChainId: () =>
+        new Promise<number>((resolve) => {
+          resolveChain = resolve;
+        }),
+      watchEvent: () => {
+        subscriptions++;
+        return () => {};
+      },
+    },
+    addresses: [],
+    chainId: 99801,
+    onChange: () => {},
+  });
+  stopPending();
+  resolveChain(99801);
+  await Promise.resolve();
+  expect(subscriptions).toBe(0);
+});
+
+test("scheduled start reserves five seconds after presentation and opens with sixty", () => {
+  const first = snapshot(42n, 5000000000000n);
+  first.blockTimestamp = 1000n;
+  first.clockSampleAt = 0;
+  const next = snapshot(43n);
+  next.blockTimestamp = 1000n;
+  next.clockSampleAt = 0;
+  next.round.start = 1016n;
+  next.round.end = 1076n;
+  next.last = { ...first.round, settled: true };
+  let state = presentationReducer(initialPresentation, {
+    type: "snapshot",
+    data: first,
+    now: 0,
+  });
+  state = presentationReducer(state, { type: "snapshot", data: next, now: 0 });
+  expect(state.result!.at + PRESENTATION_MS).toBe(11000);
+  expect(roundClock(next, 11000)).toMatchObject({
+    waiting: true,
+    nextSeconds: 5,
+    liveSeconds: 60,
+  });
+  expect(roundClock(next, 15000)).toMatchObject({
+    waiting: true,
+    nextSeconds: 1,
+  });
+  expect(roundClock(next, 16000)).toMatchObject({
+    waiting: false,
+    nextSeconds: 0,
+    liveSeconds: 60,
+  });
+  expect(roundClock(next, 17000).liveSeconds).toBe(59);
+  // Reconnecting partway through the transition follows the shared opening.
+  const late = presentationReducer(initialPresentation, {
+    type: "snapshot",
+    data: next,
+    now: 15000,
+  });
+  expect(late.result!.at).toBe(state.result!.at);
+  expect(roundClock(next, 15000).nextSeconds).toBe(1);
+});
+
+test("network configuration selects only a verified deployment for its own chain", async () => {
+  const { resolveNetwork } = await import("../src/lib/network");
+  const baseNetwork = resolveNetwork("99801", "https://rpc.invalid");
+  const other = {
+    ...baseNetwork.deployment,
+    chainId: 46630,
+    name: "Alternate chain",
+  };
+  const result = resolveNetwork("46630", "https://other.invalid", {
+    "46630": other,
+  });
+  expect(result.id).toBe(46630);
+  expect(result.name).toBe("Alternate chain");
+  expect(result.rpc).toBe("https://other.invalid");
+  expect(() =>
+    resolveNetwork("31337", "https://rpc.invalid", { "46630": other }),
+  ).toThrow("No verified HIVE deployment");
+  expect(() => resolveNetwork("46630", "", { "46630": other })).toThrow(
+    "Configure HIVE_RPC_URL",
+  );
+  expect(() =>
+    resolveNetwork("46630", "https://rpc.invalid", {
+      "46630": { ...other, verified: false },
+    }),
+  ).toThrow("No verified");
+  expect(() => resolveNetwork("0", "https://rpc.invalid")).toThrow(
+    "positive safe integer",
+  );
 });

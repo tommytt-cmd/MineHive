@@ -5,7 +5,7 @@ export const useGameQuery = () =>
   useQuery({
     queryKey: ["hive", "game"],
     queryFn: api.getGame,
-    refetchInterval: 6000,
+    refetchInterval: 3000,
     staleTime: 2000,
   });
 export const useAccountQuery = () => {
@@ -29,7 +29,7 @@ export const useMinersQuery = (period = "All time") =>
   useQuery({
     queryKey: ["hive", "miners", period],
     queryFn: () => api.getMiners(period),
-    refetchInterval: 60000,
+    refetchInterval: 30000,
     staleTime: 30000,
   });
 export const useProtocolQuery = () =>
@@ -53,7 +53,7 @@ export const useRoundEntryQuery = (roundId: number) => {
     queryKey: ["hive", "round-entry", roundId, address],
     queryFn: () => api.getRoundEntry(BigInt(roundId), address!),
     enabled: !!address && roundId > 0,
-    refetchInterval: 6000,
+    refetchInterval: 3000,
     staleTime: 2000,
   });
 };

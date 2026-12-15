@@ -1,6 +1,7 @@
 import type { getGame, getRound } from "./hive-api";
 export type GameSnapshot = Awaited<ReturnType<typeof getGame>>;
 export type Round = Awaited<ReturnType<typeof getRound>>;
+export const NEXT_ROUND_MS = 5000;
 export const REVEAL_MS = 4800;
 export const WINNER_MS = 5000;
 export const RESET_MS = 700;
@@ -12,16 +13,38 @@ export type Presentation = FrozenRound & {
 };
 export const presentationDuration = (result: Presentation) =>
   result.kind === "empty" ? RESET_MS : PRESENTATION_MS;
+export function roundClock(data: GameSnapshot, now: number) {
+  const sampleAt = data.clockSampleAt ?? data.fetchedAt;
+  const timestamp =
+    Number(data.blockTimestamp) + Math.max(0, (now - sampleAt) / 1000);
+  return {
+    timestamp,
+    waiting: data.started && timestamp < Number(data.round.start),
+    nextSeconds: Math.max(0, Math.ceil(Number(data.round.start) - timestamp)),
+    liveSeconds: data.started
+      ? Math.max(0, Math.min(60, Math.ceil(Number(data.round.end) - timestamp)))
+      : 0,
+  };
+}
 const present = (
   round: Round,
   cells: readonly bigint[],
   at: number,
-): Presentation => ({
-  round,
-  cells: [...cells],
-  at,
-  kind: round.deployed > 0n ? "winner" : "empty",
-});
+  live?: GameSnapshot,
+): Presentation => {
+  const kind = round.deployed > 0n ? "winner" : "empty";
+  // Join the shared on-chain timeline; never start a private extra countdown.
+  if (live && live.id === round.id + 1n && roundClock(live, at).waiting) {
+    const sampleAt = live.clockSampleAt ?? live.fetchedAt;
+    const opensAt =
+      sampleAt + Number(live.round.start - live.blockTimestamp) * 1000;
+    at =
+      opensAt -
+      NEXT_ROUND_MS -
+      (kind === "winner" ? PRESENTATION_MS : RESET_MS);
+  }
+  return { round, cells: [...cells], at, kind };
+};
 export type PresentationState = {
   live: GameSnapshot | null;
   result: Presentation | null;
@@ -60,7 +83,12 @@ export function presentationReducer(
       ...state,
       pending: null,
       handledRound: action.round.id,
-      result: present(action.round, action.cells, action.now),
+      result: present(
+        action.round,
+        action.cells,
+        action.now,
+        state.live ?? undefined,
+      ),
     };
   }
   const { data, now } = action;
@@ -68,6 +96,10 @@ export function presentationReducer(
     return {
       ...state,
       live: data,
+      result:
+        data.last?.settled && roundClock(data, now).waiting
+          ? present(data.last, data.lastCells, now, data)
+          : null,
       handledRound: data.id > 0n ? data.id - 1n : 0n,
     };
   if (data.blockNumber < state.live.blockNumber || data.id < state.live.id)
@@ -89,7 +121,7 @@ export function presentationReducer(
       ...next,
       handledRound: data.last.id,
       pending: null,
-      result: present(data.last, data.lastCells, now),
+      result: present(data.last, data.lastCells, now, data),
     };
   }
   // A delayed poll may skip rounds. Recover the round we actually displayed,

@@ -4,6 +4,7 @@ import { QueryFeedback } from "../components/QueryFeedback";
 import { useMemo, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, Search, Trophy } from "lucide-react";
 
+import { nativeSymbol } from "../lib/chain";
 type Period = "24h" | "7d" | "All time";
 type Ranking = "Native earned" | "HIVE earned" | "Rounds won";
 export function Leaderboard() {
@@ -35,7 +36,7 @@ export function Leaderboard() {
     rows = filtered.slice((page - 1) * 8, page * 8);
   const metric = (m: (typeof ranked)[number]) =>
     ranking === "Native earned"
-      ? `${m.eth.toFixed(4)} ETH`
+      ? `${m.eth.toFixed(4)} ${nativeSymbol}`
       : ranking === "HIVE earned"
         ? `${m.hive.toFixed(2)} HIVE`
         : `${m.wins} wins`;

@@ -17,6 +17,7 @@ import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 
 import {TokenSink} from "./TokenSink.sol";
 import {IPriceOracle} from "./IPriceOracle.sol";
+import {IBuybackAdapter} from "./IBuybackAdapter.sol";
 
 interface IStaking {
     function totalStaked() external view returns (uint256);
@@ -45,6 +46,7 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
     IStaking public staking;
     IPoolManager public immutable poolManager;
     address public gridMining;
+    IBuybackAdapter public buybackAdapter;
 
     // V4 Pool config (set via setPoolConfig after pool creation)
     uint24 public poolFee;
@@ -68,6 +70,7 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
     event BuybackExecuted(uint256 ethSpent, uint256 beanReceived, uint256 beanBurned, uint256 beanToStakers);
     event ThresholdUpdated(uint256 oldThreshold, uint256 newThreshold);
     event SlippageUpdated(uint256 oldSlippage, uint256 newSlippage);
+    event BuybackAdapterUpdated(address indexed oldAdapter, address indexed newAdapter);
 
     // ============ Errors ============
 
@@ -144,6 +147,14 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
         poolConfigSet = true;
     }
 
+    function setBuybackAdapter(address _adapter) external onlyOwner {
+        if (_adapter == address(0)) revert ZeroAddress();
+        if (_adapter.code.length == 0) revert InvalidSwap();
+        address oldAdapter = address(buybackAdapter);
+        buybackAdapter = IBuybackAdapter(_adapter);
+        emit BuybackAdapterUpdated(oldAdapter, _adapter);
+    }
+
     // ============ Vault Functions ============
 
     /**
@@ -193,6 +204,11 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
      */
     function executeBuyback() external nonReentrant {
         if (vaultedETH < buybackThreshold) revert BelowThreshold();
+
+        if (address(buybackAdapter) != address(0)) {
+            _executeAdapterBuyback();
+            return;
+        }
         if (!priceOracle.isTWAPReady()) revert TWAPNotReady();
         if (!poolConfigSet) revert PoolConfigNotSet();
 
@@ -260,6 +276,64 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
         totalBuybacks += 1;
 
         emit BuybackExecuted(ethConsumed, beanReceived, toBurn, toStakers);
+    }
+
+    function _executeAdapterBuyback() internal {
+        if (!priceOracle.isTWAPReady()) revert TWAPNotReady();
+        if (!poolConfigSet) revert PoolConfigNotSet();
+
+        uint256 ethToSpend = vaultedETH;
+        if (ethToSpend == 0 || ethToSpend > uint256(uint128(type(int128).max))) revert InvalidSwap();
+
+        (int24 spotTick, int24 twapTick,) = priceOracle.getPriceDeviation();
+        uint256 twap = quoteAtTick(twapTick, 1 ether);
+        uint256 spot = quoteAtTick(spotTick, 1 ether);
+        if (twap == 0 || spot == 0) revert InvalidOraclePrice();
+        if (spot < Math.mulDiv(twap, BPS_DENOMINATOR - slippageBps, BPS_DENOMINATOR)) {
+            revert PriceDeviationTooHigh();
+        }
+
+        uint256 tokenBalanceBefore = bean.balanceOf(address(this));
+        uint256 ethBalanceBefore = address(this).balance;
+
+        vaultedETH = 0;
+        (uint256 ethConsumed, uint256 tokenReceived) = buybackAdapter.executeBuyback{value: ethToSpend}(
+            address(bean), ethToSpend, 0
+        );
+
+        if (ethConsumed == 0 || ethConsumed > ethToSpend) revert InvalidSwap();
+        if (address(this).balance != ethBalanceBefore - ethConsumed) revert InvalidSwap();
+        tokenReceived = bean.balanceOf(address(this)) - tokenBalanceBefore;
+        if (tokenReceived == 0) revert BuybackFailed();
+
+        uint256 minimumOutput =
+            Math.mulDiv(quoteAtTick(twapTick, ethConsumed), BPS_DENOMINATOR - slippageBps, BPS_DENOMINATOR);
+        if (minimumOutput == 0) revert InvalidOraclePrice();
+        if (tokenReceived < minimumOutput) revert OutputBelowMinimum();
+
+        if (ethConsumed < ethToSpend) vaultedETH = ethToSpend - ethConsumed;
+
+        uint256 toBurn = (tokenReceived * BURY_BPS) / BPS_DENOMINATOR;
+        uint256 toStakers = tokenReceived - toBurn;
+
+        TokenSink.send(bean, toBurn);
+        totalBurned += toBurn;
+
+        if (address(staking) != address(0) && toStakers > 0 && staking.totalStaked() > 0) {
+            uint256 stakingBalance = bean.balanceOf(address(staking));
+            IERC20(address(bean)).safeTransfer(address(staking), toStakers);
+            if (bean.balanceOf(address(staking)) - stakingBalance != toStakers) revert BuybackFailed();
+            staking.distributeYield(toStakers);
+            totalDistributedToStakers += toStakers;
+        } else {
+            TokenSink.send(bean, toStakers);
+            totalBurned += toStakers;
+            toBurn += toStakers;
+            toStakers = 0;
+        }
+
+        totalBuybacks += 1;
+        emit BuybackExecuted(ethConsumed, tokenReceived, toBurn, toStakers);
     }
 
     // ============ V4 Unlock Callback ============
@@ -341,7 +415,8 @@ contract Treasury is Ownable, ReentrancyGuard, IUnlockCallback {
     // ============ Receive ============
 
     receive() external payable {
-        // Only accept ETH from GridMining through receiveVault()
-        revert("Use receiveVault()");
+        if (msg.sender != address(buybackAdapter)) {
+            revert("Use receiveVault()");
+        }
     }
 }

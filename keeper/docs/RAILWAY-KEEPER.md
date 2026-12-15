@@ -1,14 +1,15 @@
 # Deploy the HIVE keeper on Railway
 
-Deploy this as a separate Railway service, alongside the frontend hosted on Vercel. The container includes Python 3.12 and Foundry `cast` v1.8.6. It polls every 15 seconds and does not expose an HTTP port or need a public domain.
+Deploy this as a separate Railway service, alongside the frontend hosted on Vercel. The container includes Python 3.12 and Foundry `cast` v1.8.6. It polls every 3 seconds and does not expose an HTTP port or need a public domain.
 
-This guide prepares an existing Elysium testnet deployment (chain 99801). It does not deploy contracts, fund the signer, call `startFirstRound()` or change the on-chain executor. The configured executor must remain funded with test native coin for gas.
+This guide runs the verified deployment selected by HIVE_CHAIN_ID. Publish its address registry using the EVM network guide first. It does not deploy contracts, fund the signer, call `startFirstRound()` or change the on-chain executor. The configured executor must remain funded with test native coin for gas.
 
 ## 1. Push the deployment files
 
 Commit and push these files to the private MineHive GitHub repository:
 
 - `keeper/Dockerfile.keeper`
+- `keeper/requirements.txt`
 - `keeper/.dockerignore`
 - `keeper/scripts/keeper.py`
 - `keeper/deploy/railway/` (templates, bootstrap and tests only)
@@ -25,7 +26,7 @@ Use a paid Railway plan supporting the **Always** restart policy. In Railway:
 4. Add `RAILWAY_DOCKERFILE_PATH=Dockerfile.keeper` in the service's Variables tab.
 5. Attach a small persistent volume to this service, mounted at **`/data`**. The bootstrap requires Railway's automatically supplied `RAILWAY_VOLUME_MOUNT_PATH=/data`; do not create this variable manually to bypass the check.
 6. Set **one replica in one region**, **Restart Policy: Always**, and **Serverless: disabled**. Do not configure a cron schedule, public networking, HTTP healthcheck, build command, pre-deploy command or custom start command. The Docker image entrypoint starts the keeper.
-7. For watch paths, use `/keeper/scripts/keeper.py`, `/keeper/Dockerfile.keeper`, `/keeper/.dockerignore` and `/keeper/deploy/railway/**`. Prefix these with `/MineHive` only for a workspace repository. This keeps frontend-only changes from restarting the keeper.
+7. For watch paths, use `/keeper/scripts/keeper.py`, `/keeper/Dockerfile.keeper`, `/keeper/.dockerignore`, `/keeper/requirements.txt` and `/keeper/deploy/railway/**`. Prefix these with `/MineHive` only for a workspace repository. This keeps frontend-only changes from restarting the keeper.
 
 The volume stores only the lock at `/data/hive-keeper/keeper.lock`; blockchain state remains authoritative. Railway volume-backed services prevent simultaneous deployments on the same volume. The lock adds a process-level guard. Neither mechanism prevents a keeper on your laptop or a different service from using the same signer: run only one keeper across all hosts.
 
@@ -39,15 +40,13 @@ Copy the contents of [`deploy/railway/keeper.env.example`](../deploy/railway/kee
 RAILWAY_DOCKERFILE_PATH=Dockerfile.keeper
 RAILWAY_DEPLOYMENT_OVERLAP_SECONDS=0
 RAILWAY_DEPLOYMENT_DRAINING_SECONDS=120
+HIVE_CHAIN_ID=99801
 HIVE_RPC_URL=https://testnet-rpc.elysium.kinetiq.xyz
-HIVE_MINING_ADDRESS=0xE4CaB43F2E09bFce16D5a2D50BAcE1354C381463
-HIVE_AUTOMINER_ADDRESS=0x867045EB453f180a9a57d47C9c2c48938ea2B14d
-HIVE_TREASURY_ADDRESS=0xc3703e80b800708C977dDF6032ef1456efD25647
 HIVE_KEEPER_EXECUTE=false
-HIVE_KEEPER_INTERVAL=15
+HIVE_KEEPER_INTERVAL=3
 ```
 
-Prefer a reliable dedicated Elysium RPC if available. Seal the RPC variable too if its URL contains a provider key. The chain ID is fixed to 99801 in this bootstrap.
+Set HIVE_CHAIN_ID and HIVE_RPC_URL. The packaged deployments/registry.json supplies the contract addresses for that chain; stale legacy address variables are ignored in registry mode. Rebuild the keeper after publishing a new deployment. Seal provider keys. Leave optional WSS unset or update it to the same chain.
 
 The first deployment is **read-only**. With `HIVE_KEEPER_EXECUTE=false`, it validates the chain, deployed code, contract wiring and drand network, then reports eligible actions without broadcasting. It does not need signing credentials in this mode, but also does not verify a signer or its password.
 
@@ -58,7 +57,7 @@ There is deliberately no legacy `railway.json` or `railway.toml`: Railway curren
 Deploy the staged changes. Check the build logs for the Dockerfile build and `cast --version`. Runtime logs should contain startup checks and then:
 
 ```json
-{"event":"ready","mode":"dry-run","watch":true,"intervalSeconds":15}
+{"event":"ready","mode":"dry-run","watch":true,"intervalSeconds":3}
 ```
 
 An `action` with `mode: dry-run` is a proposed action, not a sent transaction. `idle` is normal when nothing is eligible. Fix `railway_startup_failed`, `startup_failed` or repeated `cycle_failed` events before enabling execution. A running Railway container alone does not prove the keeper can settle rounds.
@@ -147,3 +146,13 @@ The explicit mount-path variable in this Docker-only example simulates Railway's
 - [Deployment teardown and draining](https://docs.railway.com/deployments/deployment-teardown)
 - [Config as Code deprecation](https://docs.railway.com/config-as-code/reference)
 - [Pinned Foundry release v1.8.6](https://github.com/foundry-rs/foundry/releases/tag/v1.8.6)
+
+## Faster resolution and optional WSS
+
+Redeploy the updated keeper code, including `requirements.txt` and the Dockerfile. Change an existing Railway `HIVE_KEEPER_INTERVAL=15` to **`3`**; existing service variables override the new default. Add **`HIVE_WS_RPC_URL`** with your Elysium testnet provider's `wss://` endpoint supporting `eth_chainId` and `eth_subscribe` / `newHeads`. Seal it if it includes a private provider key. The image installs the pinned WebSocket dependency automatically.
+
+Logs show `ws_connected` after chain validation and subscription. `ws_disconnected` means HTTP fallback remains active while it retries; URLs and provider diagnostics are never printed. The keeper serializes all transactions, coalesces block notifications and starts at most one planning cycle per second. It also polls after three seconds without notifications, so drand publication or a missed block event cannot stall it. This is a polling wait, not a guarantee that every cycle completes in three seconds: RPC calls and confirmations add time.
+
+Once `submitBeacon` confirms, the keeper rechecks the current round and readiness, then prioritizes `settleRound` before other planned work, without sleeping between the two transactions. A failed beacon transaction, already-advanced round or shutdown request prevents this follow-up. The deployed contract still enforces its 30-second beacon buffer and exact committed beacon.
+
+For frontend notifications, set **`VITE_HIVE_WS_RPC_URL`** in Vercel and rebuild/redeploy the frontend. It subscribes to events from the deployed mining, AutoMiner, staking and treasury contracts, then invalidates HTTP queries. Socket failures trigger resubscription attempts and three-second game polling remains active. All `VITE_` URLs are public in browser assets; use a browser-authorized provider credential, not a backend secret. Neither frontend nor keeper requires a Railway public URL.

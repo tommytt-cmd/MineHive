@@ -1,8 +1,8 @@
 # Deploy the HIVE keeper
 
-Run the keeper on an always-on Linux VPS, separately from the frontend on Vercel. This example uses systemd with `LoadCredential` (systemd 247 or newer), Python 3 and Foundry `cast`. The script uses the Python standard library; no pip installation is needed. Allow outbound HTTPS to the Elysium RPC and drand beacon endpoints.
+Run the keeper on an always-on Linux VPS, separately from the frontend on Vercel. This example uses systemd with `LoadCredential` (systemd 247 or newer), Python 3 and Foundry `cast`. Install the pinned Python dependency from `requirements.txt` for optional WSS notifications. HTTP-only operation also works without it. Allow outbound HTTPS to the Elysium RPC and drand beacon endpoints.
 
-The service polls every 15 seconds. It advances empty rounds, submits beacon proofs, settles funded rounds, runs eligible AutoMiner configurations and processes eligible treasury actions. It does not call `startFirstRound()`. Keep the executor funded with test native coin for gas. A 15-second interval is the polling interval, not a guaranteed round settlement time.
+The service polls every 3 seconds. It advances empty rounds, submits beacon proofs, settles funded rounds, runs eligible AutoMiner configurations and processes eligible treasury actions. It does not call `startFirstRound()`. Keep the executor funded with test native coin for gas. A 3-second interval is the polling interval, not a guaranteed round settlement time.
 
 The currently configured executor is `0xD47BbFac6b4a118800Db9734A7ca933029938c64`, using the encrypted Foundry account `evm-testnet`. A different signer requires changing the on-chain executor first. These instructions install the existing keeper; they do not redeploy contracts or start a new first round.
 
@@ -20,6 +20,12 @@ sudo install -d -m 755 /opt/hive-keeper
 sudo install -d -m 700 /etc/hive-keeper
 sudo install -o hive-keeper -g hive-keeper -d -m 700 /var/lib/hive-keeper/.foundry/keystores
 sudo install -m 644 scripts/keeper.py /opt/hive-keeper/keeper.py
+sudo install -m 644 scripts/network_config.py /opt/hive-keeper/network_config.py
+sudo install -d -m 755 /opt/hive-keeper/deployments
+sudo install -m 644 deployments/registry.json /opt/hive-keeper/deployments/registry.json
+sudo install -m 644 requirements.txt /opt/hive-keeper/requirements.txt
+sudo python3 -m venv /opt/hive-keeper/.venv
+sudo /opt/hive-keeper/.venv/bin/pip install -r /opt/hive-keeper/requirements.txt
 sudo install -m 600 deploy/keeper.env.example /etc/hive-keeper/keeper.env
 sudo install -m 644 deploy/hive-keeper.service /etc/systemd/system/hive-keeper.service
 ```
@@ -36,7 +42,7 @@ The last command prompts for the password locally. Confirm that its returned add
 
 ## 2. Configure the RPC and signing credential
 
-Edit `/etc/hive-keeper/keeper.env` using `sudoedit`. It already contains the deployed contract addresses and chain 99801 is specified in the service. Replace the public RPC with your reliable provider URL if available. Keep this configuration file private.
+Edit `/etc/hive-keeper/keeper.env` using `sudoedit`. Set HIVE_CHAIN_ID and HIVE_RPC_URL; the service selects addresses from the installed deployments/registry.json. Replace the public RPC with your reliable provider URL if available. Keep this configuration file private.
 
 Create the password file with private permissions **before** writing its contents. Run these commands in Bash on the server; the password is entered locally and is not printed or stored in shell history:
 
@@ -60,7 +66,7 @@ set -a
 source /etc/hive-keeper/keeper.env
 set +a
 /usr/bin/python3 /opt/hive-keeper/keeper.py \
-  --chain-id 99801 \
+  --chain-id "$HIVE_CHAIN_ID" \
   --mining "$HIVE_MINING_ADDRESS" \
   --auto-miner "$HIVE_AUTOMINER_ADDRESS" \
   --treasury "$HIVE_TREASURY_ADDRESS"
@@ -103,3 +109,5 @@ sudo systemctl disable --now hive-keeper
 The keeper is not deployed by the Vercel frontend build. Keep the keystore and its password off Vercel and out of all `VITE_` variables.
 
 Railway hosting: [Deploy the keeper on Railway](RAILWAY-KEEPER.md).
+
+For optional WSS notifications set `HIVE_WS_RPC_URL` in `/etc/hive-keeper/keeper.env`. The service inherits it and subscribes to new blocks. Socket failure leaves HTTP polling active and triggers reconnection attempts every five seconds. For an existing installation, install `requirements.txt` into the service virtualenv before switching to the updated unit. Install your distribution’s `python3-venv` package if venv creation is unavailable.

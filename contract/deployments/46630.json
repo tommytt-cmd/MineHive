@@ -1,0 +1,21 @@
+{
+  "chainId": 46630,
+  "mining": "0xc25f77365F881Dec3A4e7a48a9a8F232047B1a1c",
+  "treasury": "0xCfA81B0c22843c6fA6486a813E23D72C9E94DAe8",
+  "autoMiner": "0x9Ab7a9915Cb942caA46B885fdc47b32604B7001f",
+  "name": "Robinhood Testnet",
+  "testnet": true,
+  "token": "0x53A9cdA195809122eDB86A37628161c4927D19Cb",
+  "drandVerifier": "0x1DAD03dfAaFA2C48724a724F2Aad35Dd6f54aAef",
+  "staking": "0x04232A2d545E6C5e03736bF6E02826460eC9d9C9",
+  "poolManager": "0x62D81f7e973486e37cdC66ad5Af7114C6e542692",
+  "priceOracle": "0xf73a7124596967677EBF7b3dcaf97eF413BE91eB",
+  "poolHooks": "0x39D4dCAc3b2B53aB77724154d68A5493993fAaCc",
+  "verified": true,
+  "mockAssets": false,
+  "stage": "active",
+  "verificationMethod": "onchain-code-and-reciprocal-wiring",
+  "poolId": "0x8bc4068eb25be75aaf12d796d9094aaad3b038018a11f045983b3844cb7d018b",
+  "poolFee": 0,
+  "poolTickSpacing": 200
+}

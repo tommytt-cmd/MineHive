@@ -4,7 +4,7 @@ import {Script, console2} from "forge-std/Script.sol";
 
 contract DeployLaunchpadMock is Script {
     function run() external returns (address token) {
-        require(block.chainid == 99801, "Elysium testnet only");
+        require(block.chainid == vm.envUint("HIVE_CHAIN_ID"), "Wrong chain");
         address deployer = vm.envAddress("DEPLOYER_ADDRESS");
         address recipient = vm.envAddress("TEST_TOKEN_RECIPIENT");
         require(deployer != address(0) && recipient != address(0), "Missing address");

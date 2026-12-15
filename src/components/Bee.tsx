@@ -1,7 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { motion, useAnimationControls, useReducedMotion } from "framer-motion";
 import type { LiveGame as Game } from "../hooks/useLiveGame";
 export function Bee({ game }: { game: Game }) {
+  const artworkId = useId().replaceAll(":", "");
+  const wingShape = `${artworkId}-wing-shape`;
+  const wingClip = `${artworkId}-wing-clip`;
+  const bodyMask = `${artworkId}-body-mask`;
   const reduce = useReducedMotion(),
     flight = useAnimationControls();
   const hasWinner = game.winner !== null;
@@ -59,6 +63,13 @@ export function Bee({ game }: { game: Game }) {
     <motion.div
       className={`bee-guide ${landed ? "bee-landed" : flying ? "bee-flying" : "bee-hovering"} ${urgent ? "bee-urgent" : ""}`}
       data-bee-state={landed ? "landed" : searching ? "searching" : "hovering"}
+      data-wings={
+        reduce || game.paused || landed
+          ? "resting"
+          : flying
+            ? "flying"
+            : "hovering"
+      }
       aria-hidden="true"
       initial={{ left: "50%", top: "1%" }}
       animate={flight}
@@ -81,13 +92,48 @@ export function Bee({ game }: { game: Game }) {
           ease: "easeInOut",
         }}
       >
-        <img
-          src="/assets/bee-cutout.png"
-          alt=""
-          draggable="false"
-          width="1402"
-          height="1122"
-        />
+        <svg
+          className="bee-artwork"
+          viewBox="0 0 1402 1122"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <defs>
+            {/* Split the existing pixels at the wing root; no replacement artwork. */}
+            <path
+              id={wingShape}
+              d="M626 407 Q635 350 625 310 L940 10 L1160 10 L1150 100 L1330 100 L1340 340 L1160 480 Q945 495 650 438 Z"
+            />
+            <clipPath id={wingClip}>
+              <use href={`#${wingShape}`} />
+            </clipPath>
+            <mask
+              id={bodyMask}
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="1402"
+              height="1122"
+            >
+              <rect width="1402" height="1122" fill="white" />
+              <use href={`#${wingShape}`} fill="black" />
+            </mask>
+          </defs>
+          <g className="bee-wing-motion">
+            <image
+              href="/assets/bee-cutout.png"
+              width="1402"
+              height="1122"
+              clipPath={`url(#${wingClip})`}
+            />
+          </g>
+          <image
+            href="/assets/bee-cutout.png"
+            width="1402"
+            height="1122"
+            mask={`url(#${bodyMask})`}
+          />
+        </svg>
       </motion.div>
       <span className="bee-shadow" />
     </motion.div>

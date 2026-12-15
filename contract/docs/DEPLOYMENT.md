@@ -46,7 +46,7 @@ The wallet must hold enough native coin for the seed plus deployment gas.
 
 ```sh
 forge script script/DeployLaunchpadMock.s.sol:DeployLaunchpadMock \
-  --rpc-url "$HIVE_RPC_URL" --sender "$DEPLOYER_ADDRESS" -vvv
+  --rpc-url "$HIVE_RPC_URL" --sender "$DEPLOYER_ADDRESS" -vvv --account evm-testnet --broadcast --slow
 ```
 
 An explicit `--account evm-testnet --broadcast --slow` submits the transactions.
@@ -162,3 +162,24 @@ The native remainder was refunded. A subsequent 0.0001 native-coin Treasury
 buyback passed output protection and sink-allocation checks with mocked prices.
 
 Railway hosting: [Deploy the keeper on Railway](../../keeper/docs/RAILWAY-KEEPER.md).
+
+
+Contract	Address
+HIVE test token	0xB5C3dc9C04dBB322f3D200CEa166C979B3388bB2
+GridMining	0xE4CaB43F2E09bFce16D5a2D50BAcE1354C381463
+Treasury	0xc3703e80b800708C977dDF6032ef1456efD25647
+Staking	0x185Ae7f9f93f62873af8503b6d734b4bB02B7c74
+AutoMiner	0x867045EB453f180a9a57d47C9c2c48938ea2B14d
+DrandVerifier	0xAe2eC7F8B8B930bF6164c1E7cDFB9ff556B1180c
+PoolManager	0x460dC65500ab1CA1d61100c47DDeA23a6FFDE8C7
+MockPriceOracle	0xfd14B4Fa6987A3108B33F5627532066E0F967b2A
+
+forge verify-contract '0x867045EB453f180a9a57d47C9c2c48938ea2B14d' 'src/AutoMiner.sol:AutoMiner' \
+  --chain 99801 \
+  --verifier blockscout \
+  --verifier-url 'https://testnet.elysium.kinetiq.xyz/api/verify' \
+  --skip-is-verified-check \
+  --watch
+## Next-round timing change
+
+See [scheduled round opening](ROUND-TIMING.md) before deploying the updated GridMining and AutoMiner. It reserves result presentation plus a five-second pre-round countdown before the full 60-second betting window. Existing deployed addresses retain their current timing until a verified replacement deployment is configured.

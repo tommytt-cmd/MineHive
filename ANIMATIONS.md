@@ -226,3 +226,43 @@ the presentation state. Desktop and mobile browser regressions cover the visible
 message, locked entry controls, idle bee, reset animation, automatic next round,
 and absence of winner/elimination highlights. Contract and keeper logic are
 unchanged.
+
+## Scheduled next-round opening
+
+For new GridMining deployments, a funded settlement schedules the next opening 16 seconds later: an 11-second result window (the existing 10.5-second presentation aligned within whole-second contract timestamps), then a five-second `NEXT IN` countdown. An empty round gets a one-second reset window and the same five-second countdown. The `waiting` phase clears winner highlights and locks cell entry. At `startTime`, the UI changes to `CLOSES IN 01:00` and betting becomes eligible. Result presentation and countdown use the shared chain schedule; reconnecting does not restart them. Contracts reject early manual and automated entries. Existing deployed contracts require replacement before this schedule is effective.
+
+## Winner turn and color — hive.mp4 follow-up
+
+Inspected extracted video frames in sequence at 100ms intervals from 26–30s.
+Near 29s, after the last losing cells fade, winning cell 15 turns about its
+vertical axis: the charcoal front narrows, the yellow reverse face rotates into
+view, and the amount remains readable in dark ink. Two translucent hexagonal
+ripples expand around it as the bee lands above. The winning face stays yellow
+through the remaining result hold.
+
+The frontend retains its 620ms Y-axis flip and now explicitly transitions the
+reverse hexagon from charcoal to bright yellow during that turn. Winner fill
+and ink take precedence over selected and hovered cell styles; those styles
+previously could darken the reverse face. Effects remain hexagonal. Reduced
+motion shows the final yellow face directly, without the turn or fill animation.
+
+Desktop and mobile Playwright checks pause the actual flip at 0ms, 150ms and
+620ms, verify intermediate 3D rotation and final fill/ink, and capture each stage
+while the cell is selected and hovered. The complete mobile reference sequence
+and production build also pass. This change is frontend-only.
+
+## Bee wing movement
+
+The existing transparent bee artwork is rendered through complementary SVG wing
+and body layers. The bitmap itself is unchanged. The wings pivot around their
+attachment point while the body retains its existing bobbing and flight path.
+
+- Hovering: a gentle 280ms wing cycle, rotating -4 to +5 degrees.
+- Search/reveal flight: a faster 140ms cycle, rotating -13 to +9 degrees with
+  vertical compression to suggest the wings tilting through the air.
+- Winner landing, pause or reduced motion: wings return to their original pose.
+
+Enlarged raised/lowered/resting screenshots were inspected to check separation
+at the wing root. The desktop workflow verifies actual transform changes during
+flight and no wing animation after landing; the mobile result workflow and
+production build also pass.

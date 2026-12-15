@@ -25,13 +25,22 @@ import { HoneycombFrame } from "../components/HoneycombFrame";
 import { useLiveGame, type LiveGame as Game } from "../hooks/useLiveGame";
 import { useAccountQuery, useRoundEntryQuery } from "../hooks/useHiveQueries";
 import { useTransactions } from "../hooks/useTransactions";
-import { amountText, units, readErrorMessage } from "../lib/chain";
+import {
+  amountText,
+  units,
+  readErrorMessage,
+  nativeSymbol,
+} from "../lib/chain";
 import { formatRoundAmount } from "../lib/round-presentation";
 import { RollingNumber } from "../components/RollingNumber";
 const asset = (name: string) => `/assets/${name}`;
 const allTiles = Array.from({ length: 25 }, (_, i) => i + 1);
 function Eth() {
-  return <img className="eth" src={asset("eth-rhc.png")} alt="ETH" />;
+  return nativeSymbol === "ETH" ? (
+    <img className="eth" src={asset("eth-rhc.png")} alt={nativeSymbol} />
+  ) : (
+    <span aria-label={nativeSymbol}>◈</span>
+  );
 }
 export function App() {
   const { connected, connect } = useWallet();
@@ -113,7 +122,7 @@ export function App() {
             ) : !game.started && !game.loading ? (
               "Mining has not started."
             ) : (
-              `On-chain round ${game.round} · ${game.phase === "resolving" ? game.resolvingStatus : game.isPresenting ? "Confirmed result" : "Live testnet"}`
+              `On-chain round ${game.round} · ${game.phase === "resolving" ? game.resolvingStatus : game.isPresenting ? "Confirmed result" : "Live chain"}`
             )}
           </div>
           <div className="mine-game">
@@ -293,8 +302,8 @@ export function App() {
                   <p className="balance">
                     <span>
                       {account.data
-                        ? `${amountText(account.data.native, 7)} ETH`
-                        : "— ETH"}
+                        ? `${amountText(account.data.native, 7)} ${nativeSymbol}`
+                        : `— ${nativeSymbol}`}
                     </span>
                     <small>Balance</small>
                   </p>
@@ -317,7 +326,7 @@ export function App() {
                     />
                     <span className="amount-currency">
                       <Eth />
-                      ETH
+                      {nativeSymbol}
                     </span>
                   </div>
                   <div className="tiles-control">
@@ -386,7 +395,9 @@ export function App() {
                   <div className="deploy-footer">
                     <div className="total">
                       <span>Total</span>
-                      <b>{total ? total.toFixed(7) : "0"} ETH</b>
+                      <b>
+                        {total ? total.toFixed(7) : "0"} {nativeSymbol}
+                      </b>
                     </div>
                     <button
                       className={`deploy ${total > 0 ? "metal" : ""}`}
@@ -405,9 +416,11 @@ export function App() {
                           ? "Configure AutoMiner"
                           : alreadyEntered
                             ? "Entered this round"
-                            : game.locked
-                              ? "Round closed"
-                              : "Deploy"}
+                            : game.phase === "waiting"
+                              ? "Starts soon"
+                              : game.locked
+                                ? "Round closed"
+                                : "Deploy"}
                     </button>
                   </div>
                 </div>
@@ -427,7 +440,8 @@ export function App() {
               <>
                 <p>
                   Claimable: {amountText(account.data?.pendingHIVE ?? 0n)} HIVE
-                  · {amountText(account.data?.pendingETH ?? 0n, 8)} ETH
+                  · {amountText(account.data?.pendingETH ?? 0n, 8)}{" "}
+                  {nativeSymbol}
                 </p>
                 <div className="live-actions">
                   <button
@@ -462,7 +476,7 @@ export function App() {
                     : "AutoMiner inactive"}{" "}
                   · {String(account.data?.auto[7] ?? 0n)} /{" "}
                   {String(account.data?.auto[6] ?? 0n)} executions · Unspent{" "}
-                  {amountText(account.data?.remaining ?? 0n, 8)} ETH
+                  {amountText(account.data?.remaining ?? 0n, 8)} {nativeSymbol}
                 </p>
               </>
             )}
@@ -479,11 +493,14 @@ function LiveRound({ game, deployed }: { game: Game; deployed: number }) {
   const reveal = game.phase === "reveal";
   const betting = game.phase === "betting";
   const resetting = game.phase === "reset";
-  const progress = betting
-    ? Math.max(0, 1 - game.phaseElapsed / 60000)
-    : winner
-      ? 1
-      : 0;
+  const waiting = game.phase === "waiting";
+  const progress = waiting
+    ? Math.min(1, game.seconds / 10)
+    : betting
+      ? Math.max(0, 1 - game.phaseElapsed / 60000)
+      : winner
+        ? 1
+        : 0;
   const timer = `${String(Math.floor(game.seconds / 60)).padStart(2, "0")}:${String(game.seconds % 60).padStart(2, "0")}`;
   return (
     <section
@@ -498,15 +515,17 @@ function LiveRound({ game, deployed }: { game: Game; deployed: number }) {
                 ? "ROUND CLOSED"
                 : winner
                   ? "WINNER"
-                  : betting
-                    ? "CLOSES IN"
-                    : reveal
-                      ? "REVEALING"
-                      : game.phase === "resolving"
-                        ? "RESOLVING"
-                        : game.phase === "reset"
-                          ? "NEXT ROUND"
-                          : "LOADING"}
+                  : waiting
+                    ? "NEXT IN"
+                    : betting
+                      ? "CLOSES IN"
+                      : reveal
+                        ? "REVEALING"
+                        : game.phase === "resolving"
+                          ? "RESOLVING"
+                          : game.phase === "reset"
+                            ? "NEXT ROUND"
+                            : "LOADING"}
             </small>
             <strong
               className={
@@ -515,14 +534,18 @@ function LiveRound({ game, deployed }: { game: Game; deployed: number }) {
                   : undefined
               }
               aria-label={
-                betting ? `${game.seconds} seconds remaining` : undefined
+                waiting
+                  ? `Next round in ${game.seconds} seconds`
+                  : betting
+                    ? `${game.seconds} seconds remaining`
+                    : undefined
               }
             >
               {loading ? (
                 "—"
               ) : winner ? (
                 `#${game.winner}`
-              ) : betting || resetting ? (
+              ) : betting || waiting ? (
                 <>
                   {timer.slice(0, 2)}
                   <span className="clock-colon">:</span>
@@ -533,7 +556,7 @@ function LiveRound({ game, deployed }: { game: Game; deployed: number }) {
               ) : game.phase === "resolving" || reveal ? (
                 "•••"
               ) : game.phase === "reset" ? (
-                timer
+                "•••"
               ) : (
                 "—"
               )}
@@ -549,7 +572,7 @@ function LiveRound({ game, deployed }: { game: Game; deployed: number }) {
             {loading
               ? "—"
               : formatRoundAmount(winner ? game.nativeReward : game.pool)}{" "}
-            <small>ETH</small>
+            <small>{nativeSymbol}</small>
           </strong>
           {(winner || (game.emptyRound && resetting)) && (
             <p className="round-result" role="status">
@@ -564,13 +587,15 @@ function LiveRound({ game, deployed }: { game: Game; deployed: number }) {
         <div>
           <span>Total</span>
           <strong>
-            {loading ? "—" : formatRoundAmount(game.pool)} <small>ETH</small>
+            {loading ? "—" : formatRoundAmount(game.pool)}{" "}
+            <small>{nativeSymbol}</small>
           </strong>
         </div>
         <div>
           <span>Yours</span>
           <strong>
-            {loading ? "—" : formatRoundAmount(deployed)} <small>ETH</small>
+            {loading ? "—" : formatRoundAmount(deployed)}{" "}
+            <small>{nativeSymbol}</small>
           </strong>
         </div>
       </div>

@@ -1,0 +1,14 @@
+{
+  "checkedAtUTC": "2026-12-06T13:57:02.999366+00:00",
+  "candidateBufferSeconds": 5,
+  "defaultBufferSeconds": 30,
+  "productionSourceUnchanged": true,
+  "broadcast": false,
+  "forkSuitesExcluded": true,
+  "exitCode": 0,
+  "passed": 95,
+  "failed": 0,
+  "skipped": 0,
+  "securityApproval": false,
+  "limits": "Contract correctness under simulated timestamps; not a bound on sequencer timestamp lag, reorgs or finality."
+}

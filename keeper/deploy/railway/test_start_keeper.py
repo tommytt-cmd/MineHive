@@ -26,10 +26,27 @@ class BootstrapTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             args = bootstrap.prepare(env, Path(directory), Path('/data/hive-keeper'))
             self.assertNotIn('--execute', args)
+            self.assertEqual(args[args.index('--interval') + 1], '3')
             self.assertEqual(list(Path(directory).iterdir()), [])
         self.assertNotIn('HIVE_KEYSTORE_PASSWORD', env)
         self.assertNotIn('HIVE_KEYSTORE_BASE64', env)
         self.assertNotIn('https://rpc.invalid/private-key', args)
+
+    def test_configured_chain_uses_registry_instead_of_stale_addresses(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            registry = root / 'registry.json'
+            record = {'chainId': 46630, 'verified': True, 'mining': '0x'+'4'*40,
+                      'autoMiner': '0x'+'5'*40, 'treasury': '0x'+'6'*40}
+            registry.write_text(json.dumps({'46630': record}))
+            env = self.env()
+            env.update(HIVE_CHAIN_ID='46630', HIVE_DEPLOYMENT_FILE=str(registry))
+            args = bootstrap.prepare(env, root, Path('/data/hive-keeper'))
+            self.assertEqual(args[args.index('--chain-id')+1], '46630')
+            self.assertEqual(args[args.index('--mining')+1], record['mining'])
+            env['HIVE_CHAIN_ID'] = '123456'
+            with self.assertRaises(bootstrap.ConfigurationError):
+                bootstrap.prepare(env, root, Path('/data/hive-keeper'))
 
     def test_execute_writes_private_files_and_passes_only_paths(self):
         raw = json.dumps({'version': 3, 'crypto': {'cipher': 'aes-128-ctr'}}).encode()

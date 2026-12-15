@@ -72,6 +72,8 @@ abstract contract ProtocolFixture is Test {
     }
 
     function deployBoth() internal {
+        (uint256 opensAt,,,,,,,,) = mining.getRound(mining.currentRoundId());
+        if (vm.getBlockTimestamp() < opensAt) vm.warp(opensAt);
         vm.prank(alice);
         mining.deploy{value: 1 ether}(cells(0));
         vm.prank(bob);
@@ -88,6 +90,8 @@ abstract contract ProtocolFixture is Test {
             mining.withdrawAdminFees();
         }
         if (mining.pendingVaultFees(address(treasury)) > 0) mining.flushVaultFees(address(treasury));
+        (uint256 opensAt,,,,,,,,) = mining.getRound(mining.currentRoundId());
+        vm.warp(opensAt);
     }
 
     // Search mock entropy to preserve economic fixtures (cell 0 and requested jackpot outcome).

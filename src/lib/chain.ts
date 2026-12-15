@@ -5,27 +5,31 @@ import {
   formatEther,
   type Address,
 } from "viem";
+import { resolveNetwork } from "./network";
+const network = resolveNetwork(
+  import.meta.env.VITE_HIVE_CHAIN_ID,
+  import.meta.env.VITE_HIVE_RPC_URL,
+);
+export const deployment = network.deployment;
 export const chain = defineChain({
-  id: 99801,
-  name: "Elysium Testnet",
-  nativeCurrency: { name: "Test native coin", symbol: "ETH", decimals: 18 },
-  rpcUrls: {
-    default: {
-      http: [
-        import.meta.env.VITE_HIVE_RPC_URL ||
-          "https://testnet-rpc.elysium.kinetiq.xyz",
-      ],
-    },
+  id: network.id,
+  name: network.name,
+  nativeCurrency: {
+    name: "Native coin",
+    symbol: network.id === 99801 ? "ETH" : "NATIVE",
+    decimals: 18,
   },
-  testnet: true,
+  rpcUrls: { default: { http: [network.rpc] } },
+  testnet: deployment.testnet ?? false,
 });
+export const nativeSymbol = chain.nativeCurrency.symbol;
 export const contracts = {
-  token: "0xB5C3dc9C04dBB322f3D200CEa166C979B3388bB2",
-  mining: "0xE4CaB43F2E09bFce16D5a2D50BAcE1354C381463",
-  treasury: "0xc3703e80b800708C977dDF6032ef1456efD25647",
-  staking: "0x185Ae7f9f93f62873af8503b6d734b4bB02B7c74",
-  autoMiner: "0x867045EB453f180a9a57d47C9c2c48938ea2B14d",
-  oracle: "0xfd14B4Fa6987A3108B33F5627532066E0F967b2A",
+  token: deployment.token,
+  mining: deployment.mining,
+  treasury: deployment.treasury,
+  staking: deployment.staking,
+  autoMiner: deployment.autoMiner,
+  oracle: deployment.priceOracle,
   sink: "0x000000000000000000000000000000000000dEaD",
 } as const satisfies Record<string, Address>;
 export const publicClient = createPublicClient({
@@ -49,7 +53,7 @@ export function ensureReadNetwork() {
     .then((id) => {
       if (id !== chain.id)
         throw new Error(
-          `RPC returned chain ${id}; expected Elysium testnet ${chain.id}.`,
+          `RPC returned chain ${id}; expected ${chain.name} (${chain.id}).`,
         );
     })
     .catch((error) => {
@@ -61,6 +65,6 @@ export function ensureReadNetwork() {
 export function readErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   return /429|rate.limit/i.test(message)
-    ? "The RPC is rate limited. Wait and retry, or use another Elysium testnet RPC."
+    ? "The RPC is rate limited. Wait and retry, or use another RPC for the configured chain."
     : "Unable to refresh on-chain data. Check connectivity and retry.";
 }

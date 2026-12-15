@@ -49,7 +49,7 @@ export function Stake() {
               you choose.
             </p>
           </div>
-          <span className="mock-indicator">Live testnet</span>
+          <span className="mock-indicator">On-chain</span>
         </div>
         <section className="stake-summary">
           <div>

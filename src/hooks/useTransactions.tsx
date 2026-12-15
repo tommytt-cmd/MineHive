@@ -17,7 +17,12 @@ import {
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useWallet } from "./useWallet";
-import { contracts as c, publicClient, ensureReadNetwork } from "../lib/chain";
+import {
+  contracts as c,
+  publicClient,
+  ensureReadNetwork,
+  chain,
+} from "../lib/chain";
 import { queryClient } from "../lib/query-client";
 import { abi as miningAbi } from "../lib/contracts/GridMining";
 import { abi as tokenAbi } from "../lib/contracts/LaunchpadHiveMock";
@@ -264,7 +269,7 @@ export function TransactionStatus() {
   }, [wallet.error]);
   useEffect(() => {
     if (wallet.wrongChain)
-      toast.warning("Switch to Elysium testnet", {
+      toast.warning(`Switch to ${chain.name}`, {
         id: "hive-wallet-network",
         description:
           "Transactions will request a network switch in your wallet.",

@@ -8,12 +8,10 @@ import {IPriceOracle} from "hive/IPriceOracle.sol";
 import {Staking} from "hive/Staking.sol";
 import {AutoMiner} from "hive/AutoMiner.sol";
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
+import {V4BuybackAdapter} from "hive/V4BuybackAdapter.sol";
 
-/// @notice Elysium testnet deployment. No funding, pool creation or game activation.
+/// @notice Chain-configured deployment. No funding, pool creation or game activation.
 contract DeployProtocol is Script {
-    uint256 public constant CHAIN_ID = 99801;
-    address public constant POOL_MANAGER = 0x460dC65500ab1CA1d61100c47DDeA23a6FFDE8C7;
-
     struct Config {
         address deployer;
         address token;
@@ -24,6 +22,7 @@ contract DeployProtocol is Script {
         uint256 buybackThreshold;
         uint256 executorFeeBps;
         uint256 executorFlatFee;
+        uint256 chainId;
     }
 
     struct Deployment {
@@ -32,13 +31,13 @@ contract DeployProtocol is Script {
         address treasury;
         address staking;
         address autoMiner;
+        address buybackAdapter;
     }
 
     function validate(Config memory c) public view {
-        require(block.chainid == CHAIN_ID, "Wrong chain");
+        require(block.chainid == c.chainId, "Wrong chain");
         require(c.deployer != address(0) && c.operations != address(0) && c.executor != address(0), "Missing operator");
         require(c.token.code.length > 0 && c.manager.code.length > 0, "Missing contract code");
-        require(c.manager == POOL_MANAGER, "Unexpected PoolManager");
         require(c.buybackThreshold > 0 && c.buybackThreshold <= uint256(uint128(type(int128).max)), "Invalid threshold");
         require(c.executorFeeBps <= 1000 && c.executorFlatFee <= 0.005 ether, "Invalid executor fees");
         require(IERC20Metadata(c.token).decimals() == 18, "Contracts require 18 decimals");
@@ -50,22 +49,23 @@ contract DeployProtocol is Script {
     }
 
     function run() external returns (Deployment memory d) {
-        string memory path = string.concat(vm.projectRoot(), "/deployments/99801.json");
+        string memory path = string.concat(vm.projectRoot(), "/deployments/", vm.toString(block.chainid), ".json");
         require(!vm.exists(path), "Archive existing deployment manifest first");
         Config memory c = Config({
             deployer: vm.envAddress("DEPLOYER_ADDRESS"),
             token: vm.envAddress("HIVE_TOKEN_ADDRESS"),
-            manager: POOL_MANAGER,
+            manager: vm.envAddress("POOL_MANAGER_ADDRESS"),
             oracle: vm.envAddress("PRICE_ORACLE_ADDRESS"),
             operations: vm.envAddress("OPERATIONS_ADDRESS"),
             executor: vm.envAddress("EXECUTOR_ADDRESS"),
             buybackThreshold: vm.envUint("BUYBACK_THRESHOLD_WEI"),
             executorFeeBps: vm.envUint("EXECUTOR_FEE_BPS"),
-            executorFlatFee: vm.envUint("EXECUTOR_FLAT_FEE_WEI")
+            executorFlatFee: vm.envUint("EXECUTOR_FLAT_FEE_WEI"),
+            chainId: vm.envUint("HIVE_CHAIN_ID")
         });
         d = deploy(c);
         string memory key = "hive-deployment";
-        vm.serializeUint(key, "chainId", CHAIN_ID);
+        vm.serializeUint(key, "chainId", c.chainId);
         vm.serializeAddress(key, "owner", c.deployer);
         vm.serializeAddress(key, "token", c.token);
         vm.serializeAddress(key, "poolManager", c.manager);
@@ -77,6 +77,7 @@ contract DeployProtocol is Script {
         vm.serializeAddress(key, "treasury", d.treasury);
         vm.serializeAddress(key, "staking", d.staking);
         vm.serializeAddress(key, "autoMiner", d.autoMiner);
+        vm.serializeAddress(key, "buybackAdapter", d.buybackAdapter);
         vm.serializeUint(key, "buybackThresholdWei", c.buybackThreshold);
         vm.serializeUint(key, "executorFeeBps", c.executorFeeBps);
         vm.serializeUint(key, "executorFlatFeeWei", c.executorFlatFee);
@@ -97,6 +98,9 @@ contract DeployProtocol is Script {
         d.autoMiner = createFromArtifact(
             "AutoMiner.sol:AutoMiner", abi.encode(d.mining, c.executor, c.executorFeeBps, c.executorFlatFee)
         );
+        d.buybackAdapter = createFromArtifact("V4BuybackAdapter.sol:V4BuybackAdapter", abi.encode(c.manager));
+        V4BuybackAdapter(payable(d.buybackAdapter)).setTreasury(d.treasury);
+        Treasury(payable(d.treasury)).setBuybackAdapter(d.buybackAdapter);
         Treasury(payable(d.treasury)).setStaking(payable(d.staking));
         Treasury(payable(d.treasury)).setGridMining(d.mining);
         GridMining(payable(d.mining)).setAutoMiner(d.autoMiner);

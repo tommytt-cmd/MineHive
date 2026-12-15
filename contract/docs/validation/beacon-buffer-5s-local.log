@@ -1,0 +1,151 @@
+Compiling 101 files with Solc 0.8.26
+Compiling 5 files with Solc 0.8.26
+Solc 0.8.26 finished in 406.53ms
+Solc 0.8.26 finished in 106.28s
+Compiler run successful!
+
+Ran 14 tests for test/AutoMiner.t.sol:AutoMinerTest
+[PASS] testBadExecutionDoesNotSpendDepositOrEarnFee() (gas: 382680)
+[PASS] testBatchIsolatesBadUser() (gas: 878982)
+[PASS] testCompletedRemainderCanBeWithdrawnOnlyOnce() (gas: 701753)
+[PASS] testExecutorCannotCollectUserMoney() (gas: 871416)
+[PASS] testFeeChangesDoNotAlterExistingUserBudget() (gas: 625588)
+[PASS] testFuzzETHLiabilitiesReconcile(uint96,uint8) (runs: 256, μ: 674351, ~: 676914)
+[PASS] testInvalidRoundsCannotTruncate() (gas: 47297)
+[PASS] testNewConfigCannotOverwriteCompletedCredit() (gas: 838192)
+[PASS] testOversizedDepositCannotTruncate() (gas: 48047)
+[PASS] testRefundViewIncludesActualRemainder() (gas: 604682)
+[PASS] testRejectingRefundKeepsCredit() (gas: 878624)
+[PASS] testRejectingWalletCannotBlockFinalExecution() (gas: 892474)
+[PASS] testStopRefundsActualUnspentDeposit() (gas: 674722)
+[PASS] testTwoRoundAutomationLifecycleFeedsStakingBuyback() (gas: 3470038)
+Suite result: ok. 14 passed; 0 failed; 0 skipped; finished in 138.24ms (131.18ms CPU time)
+
+Ran 10 tests for test/Deployment.t.sol:DeploymentTest
+[PASS] testDeploymentWiresContractsWithoutStartingOrFunding() (gas: 10807252)
+[PASS] testExcessSupplyRejected() (gas: 81618)
+[PASS] testInvalidExecutorFeesRejected() (gas: 54248)
+[PASS] testMissingOperatorRejected() (gas: 27011)
+[PASS] testMissingTokenCodeRejected() (gas: 34247)
+[PASS] testPlainERC20AcceptedWithSeparateOracle() (gas: 586686)
+[PASS] testWrongChainFailsBeforeDeployment() (gas: 52495)
+[PASS] testWrongDecimalsRejected() (gas: 148314)
+[PASS] testWrongPoolManagerRejected() (gas: 36479)
+[PASS] testZeroThresholdRejected() (gas: 32244)
+Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 2.99ms (2.16ms CPU time)
+
+Ran 5 tests for test/Drand.t.sol:DrandRoundTest
+[PASS] testCommitmentIsFixedBeforeBetsAndDelayedPastClose() (gas: 570389)
+[PASS] testDuplicateAndStaleSubmissionRejected() (gas: 977422)
+[PASS] testEarlySubmissionAndSettlementRejected() (gas: 472586)
+[PASS] testEveryBeaconAlignmentPreservesClosedBettingAndSettlement() (gas: 11701082)
+[PASS] testRealBeaconThroughProductionSettlement() (gas: 6745758)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 9.42ms (7.65ms CPU time)
+
+Ran 5 tests for test/Drand.t.sol:DrandVerifierTest
+[PASS] testInvalidLengthRejected() (gas: 8910)
+[PASS] testRealEvmnetVector() (gas: 170404)
+[PASS] testTamperedSignatureRejected() (gas: 20539)
+[PASS] testWrongRoundRejected() (gas: 172491)
+[PASS] testZeroSignatureRejected() (gas: 10141)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 6.69ms (6.32ms CPU time)
+
+Ran 24 tests for test/Hardening.t.sol:HardeningTest
+[PASS] testCompoundMovesBackedYieldIntoPrincipal() (gas: 589283)
+[PASS] testDistributionAfterNewFundingWorks() (gas: 653287)
+[PASS] testEmptyPoolBurnCannotConsumeOldClaim() (gas: 828499)
+[PASS] testFavorableSpotDoesNotWeakenOutputFloor() (gas: 370556)
+[PASS] testFuzzPartialFillAndDistributionStayBacked(uint16) (runs: 256, μ: 680736, ~: 680766)
+[PASS] testInexactSinkTransferRollsBackBuyback() (gas: 462074)
+[PASS] testMinimumOutputRejectsBadExecutionAtomically() (gas: 377416)
+[PASS] testNoStakersBuybackStatsReportFullBurn() (gas: 347662)
+[PASS] testOracleNotReadyStopsBuyback() (gas: 136663)
+[PASS] testPartialFillUsesActualSpendAndRetainsETH() (gas: 675706)
+[PASS] testPoorPartialFillStillFails() (gas: 342273)
+[PASS] testQuoteAtTickZeroAndMonotonicity() (gas: 15660)
+[PASS] testRejectedTransferCannotCreateStakingYield() (gas: 622904)
+[PASS] testSwapRevertPreservesVaultFunds() (gas: 238986)
+[PASS] testTaxedDepositDoesNotCreateUnbackedPrincipal() (gas: 226447)
+[PASS] testTaxedStakingTransferRevertsBuyback() (gas: 656564)
+[PASS] testTickDeviationIsComparedAsPriceNotTicks() (gas: 489266)
+[PASS] testUnauthorizedYieldDistribution() (gas: 35700)
+[PASS] testUnderfundedPrincipalWithdrawReverts() (gas: 281234)
+[PASS] testUnderfundedYieldRetainsUnpaidRemainder() (gas: 645048)
+[PASS] testUnsolicitedPoolCallbackIsRejected() (gas: 37637)
+[PASS] testYieldCannotReusePrincipalOrExistingRewards() (gas: 517427)
+[PASS] testZeroFillCannotConsumeVault() (gas: 226204)
+[PASS] testZeroValueCompoundCannotChargeExecutor() (gas: 654006)
+Suite result: ok. 24 passed; 0 failed; 0 skipped; finished in 191.96ms (189.40ms CPU time)
+
+Ran 4 tests for test/LaunchpadToken.t.sol:LaunchpadTokenTest
+[PASS] testConstructorOnlyBillionSupply() (gas: 21511)
+[PASS] testNoMintOwnerOrOracleMethods() (gas: 60240)
+[PASS] testSinkTransferKeepsSupplyConstant() (gas: 64754)
+[PASS] testTransferAndAllowanceMatchPlainERC20() (gas: 115061)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 563.03µs (220.80µs CPU time)
+
+Ran 8 tests for test/RealPool.t.sol:RealPoolTest
+[PASS] testEmptyStakingDonationUsesSinkWithoutBurnMethod() (gas: 173414)
+[PASS] testLiquidityCanBeRemovedByOwner() (gas: 130452)
+[PASS] testNativeInputLimitIsAtomic() (gas: 140530)
+[PASS] testRealSwapSplitsIntoSinkAndStakingWithoutBurnMethod() (gas: 785437)
+[PASS] testRealSwapWithoutStakersSendsEverythingToSink() (gas: 319069)
+[PASS] testRecommendedSmallTestnetSeedAndBuyback() (gas: 4793284)
+[PASS] testTokenInputLimitIsAtomic() (gas: 140996)
+[PASS] testUnauthorizedLiquidityRemovalRejected() (gas: 34079)
+Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 5.86ms (4.12ms CPU time)
+
+Ran 2 tests for test/RoundTiming.t.sol:RoundTimingTest
+[PASS] testEmptyRoundResetThenCountdownAndAutominerCannotEnterEarly() (gas: 1005817)
+[PASS] testResultThenTenSecondCountdownThenFullBettingWindow() (gas: 1580304)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 3.14ms (1.35ms CPU time)
+
+Ran 23 tests for test/Protocol.t.sol:ProtocolTest
+[PASS] testAutoMinerExecutionStopAndFeeAccounting() (gas: 661814)
+[PASS] testBeaconStoresOnlyAndSettlementIsPermissionless() (gas: 1035441)
+[PASS] testBuybackBelowThresholdReverts() (gas: 39330)
+[PASS] testBuybackBurnAndProportionalStakingYield() (gas: 843742)
+[PASS] testEmptyRoundReleasesReservation() (gas: 251777)
+[PASS] testEmptyStakingPoolBurnsAllBuybackTokens() (gas: 367578)
+[PASS] testFirstRoundJackpotAndNoDoubleClaim() (gas: 558631247)
+[PASS] testFundedRewardsWithoutMintingOrRoasting() (gas: 1280627)
+[PASS] testFundingPauseAndTopupOnlyAffectsNextRound() (gas: 5262743)
+[PASS] testFuzzMiningClaimsStayBacked(uint8) (runs: 256, μ: 2659538, ~: 2043092)
+[PASS] testFuzzStakingRewardsNeverConsumePrincipal(uint96,uint96,uint96) (runs: 256, μ: 906404, ~: 934058)
+[PASS] testJackpotIncludesTriggeringRoundContribution() (gas: 2899622)
+[PASS] testLowFundingThreshold() (gas: 17582)
+[PASS] testMiningFeesAndETHConservation() (gas: 1302030)
+[PASS] testNoRandomnessRerolls() (gas: 9945)
+[PASS] testNoWinnerReleasesFundingWithoutJackpotContribution() (gas: 558108278)
+[PASS] testOnlyExecutorCanRunAutoMiner() (gas: 37116)
+[PASS] testRejectingVaultDoesNotBlockSettlementOrClaims() (gas: 1347056)
+[PASS] testRejectsCodeFreePoolManager() (gas: 301521)
+[PASS] testRewardsAlwaysProportional() (gas: 1230478)
+[PASS] testUnderfundedETHClaimPreservesEntitlement() (gas: 1334989)
+[PASS] testUnderfundedTokenClaimPreservesEntitlement() (gas: 1464199)
+[PASS] testWithdrawPrincipalThenClaimYield() (gas: 629460)
+Suite result: ok. 23 passed; 0 failed; 0 skipped; finished in 826.17ms (1.20s CPU time)
+
+╭--------------------+--------+--------+---------╮
+| Test Suite         | Passed | Failed | Skipped |
++================================================+
+| AutoMinerTest      | 14     | 0      | 0       |
+|--------------------+--------+--------+---------|
+| DeploymentTest     | 10     | 0      | 0       |
+|--------------------+--------+--------+---------|
+| DrandRoundTest     | 5      | 0      | 0       |
+|--------------------+--------+--------+---------|
+| DrandVerifierTest  | 5      | 0      | 0       |
+|--------------------+--------+--------+---------|
+| HardeningTest      | 24     | 0      | 0       |
+|--------------------+--------+--------+---------|
+| LaunchpadTokenTest | 4      | 0      | 0       |
+|--------------------+--------+--------+---------|
+| ProtocolTest       | 23     | 0      | 0       |
+|--------------------+--------+--------+---------|
+| RealPoolTest       | 8      | 0      | 0       |
+|--------------------+--------+--------+---------|
+| RoundTimingTest    | 2      | 0      | 0       |
+╰--------------------+--------+--------+---------╯
+
+2026-12-06T13:57:02.987134Z  WARN evm::traces: failed to flush signature cache err=failed to create file "/root/.foundry/cache/signatures": Read-only file system (os error 30)

@@ -1,3 +1,5 @@
+For chain-portable development deployment, use [the EVM network guide](../contract/docs/EVM-NETWORKS.md). Network selection uses `HIVE_CHAIN_ID` and `HIVE_RPC_URL`; verified contract addresses are published automatically for the frontend and keeper.
+
 # HIVE keeper
 
 The off-chain keeper is independent of the Solidity contracts and frontend. It reads existing deployed contracts through RPC; it does not need Foundry contract sources, compiled artifacts, Node.js or frontend dependencies.
@@ -22,7 +24,7 @@ Railway Root Directory is **`/keeper`** for this repository. Use `keeper/` as th
 
 ## Behavior and manual usage
 
-The keeper uses Python's standard library and Foundry `cast`. It verifies the chain, contract code, reciprocal wiring, and (for broadcasting) the configured executor account. It advances expired empty rounds, fetches the exact committed drand beacon without replacement, relays its signature for on-chain verification, settles verified rounds, executes funded AutoMiner configurations, forwards vault fees, and executes eligible buybacks. User pagination rotates across bounded cycles. Low-funding warnings and transaction results are JSON log lines; alerts are not sent to external services.
+The keeper uses Foundry `cast` for HTTP reads and signing. Optional WSS notifications use the pinned `websocket-client` package in `requirements.txt`. It verifies the chain, contract code, reciprocal wiring, and (for broadcasting) the configured executor account. It advances expired empty rounds, fetches the exact committed drand beacon without replacement, relays its signature for on-chain verification, immediately rechecks and settles the confirmed beacon in the same cycle, settles other verified rounds, executes funded AutoMiner configurations, forwards vault fees, and executes eligible buybacks. User pagination rotates across bounded cycles. Low-funding warnings and transaction results are JSON log lines; alerts are not sent to external services.
 
 Read-only, one-cycle example, from the repository root after the contracts are deployed:
 
@@ -36,9 +38,9 @@ python3 keeper/scripts/keeper.py \
   --treasury "$HIVE_TREASURY_ADDRESS"
 ```
 
-Add `--watch --interval 15` for continuous planning. Transactions require explicit `--execute --account ACCOUNT_NAME --password-file /existing/protected/password-file`. Use an existing encrypted Foundry keystore for the configured executor, not a raw private key argument. The script never writes credentials. It takes a local file lock to prevent duplicate processes on the same host; multiple hosts require separate coordination. It does not run as a service until an operator starts it.
+Add `--watch --interval 3` for continuous planning. Transactions require explicit `--execute --account ACCOUNT_NAME --password-file /existing/protected/password-file`. Use an existing encrypted Foundry keystore for the configured executor, not a raw private key argument. The script never writes credentials. It takes a local file lock to prevent duplicate processes on the same host; multiple hosts require separate coordination. It does not run as a service until an operator starts it.
 
-Planned actions are separate transactions and can become stale; failures are logged and state is re-read next cycle. Funds forwarded or rounds settled in one cycle can make new actions eligible in a later cycle. Operations-fee withdrawal and executor-fee collection remain explicit operator actions. Random AutoMiner cells are sampled by the executor; drand determines round outcomes only. There is no VRF subscription. Beacon availability and the unresolved outage/refund policy remain operational considerations.
+Planned actions are separate transactions and can become stale; failures are logged and state is re-read next cycle. Funds forwarded or rounds settled in one cycle can make new actions eligible in a later cycle. A confirmed beacon relay is followed by settlement immediately after rechecking that the same round is still current and randomness is ready. Operations-fee withdrawal and executor-fee collection remain explicit operator actions. Random AutoMiner cells are sampled by the executor; drand determines round outcomes only. There is no VRF subscription. Beacon availability and the unresolved outage/refund policy remain operational considerations.
 
 Local keeper tests:
 

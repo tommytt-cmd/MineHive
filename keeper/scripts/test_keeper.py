@@ -35,6 +35,31 @@ class KeeperTests(unittest.TestCase):
     def planner(self, mode='open'):
         client=FakeClient(mode)
         return client,Keeper(client,'mining','auto','treasury',page_size=2,max_users=10,beacon_fetcher=lambda _: None)
+    def test_sampled_oracle_maintenance_is_opt_in_and_due_only(self):
+        client, keeper = self.planner()
+        read = client.read
+        client.read = lambda target, sig, *args: [True] if sig == 'needsUpdate()(bool)' else read(target, sig, *args)
+        keeper.sampled_oracle = 'oracle'
+        with contextlib.redirect_stdout(io.StringIO()):
+            actions = keeper.plan()
+            keeper.cycle(execute=False)
+        self.assertEqual(client.sent, [])
+        self.assertEqual([a.target for a in actions if a.signature == 'update()'], ['oracle'])
+        client.read = lambda target, sig, *args: [False] if sig == 'needsUpdate()(bool)' else read(target, sig, *args)
+        with contextlib.redirect_stdout(io.StringIO()): actions = keeper.plan()
+        self.assertNotIn('update()', [a.signature for a in actions])
+
+    def test_oracle_read_failure_does_not_block_round_actions(self):
+        client, keeper = self.planner('ready')
+        read = client.read
+        def unavailable(target, sig, *args):
+            if sig == 'needsUpdate()(bool)': raise RuntimeError('RPC read unavailable')
+            return read(target, sig, *args)
+        client.read = unavailable
+        keeper.sampled_oracle = 'oracle'
+        with contextlib.redirect_stdout(io.StringIO()): actions = keeper.plan()
+        self.assertIn('settleRound(uint64)', [a.signature for a in actions])
+
     def test_dry_run_never_sends(self):
         client,keeper=self.planner()
         with contextlib.redirect_stdout(io.StringIO()): keeper.cycle()
@@ -144,5 +169,115 @@ class RailwaySignerTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             keeper.cycle(True, stopping=lambda: True)
         self.assertEqual(client.sent, [])
+
+class FastSettlementTests(unittest.TestCase):
+    def planner(self):
+        client = FakeClient('pending')
+        keeper = Keeper(client, 'mining', 'auto', 'treasury', beacon_fetcher=lambda _: '0x' + 'ab'*64)
+        read = client.read
+        def state(signature_target, signature, *args):
+            if signature.startswith('randomnessReady'):
+                return [any(a.signature == 'submitBeacon(uint64,bytes)' for a in client.sent)]
+            return read(signature_target, signature, *args)
+        client.read = state
+        return client, keeper
+
+    def test_confirmation_is_followed_by_settlement_before_other_work(self):
+        client, keeper = self.planner()
+        with contextlib.redirect_stdout(io.StringIO()): keeper.cycle(True)
+        self.assertEqual([a.signature for a in client.sent[:2]], ['submitBeacon(uint64,bytes)', 'settleRound(uint64)'])
+        self.assertEqual(client.sent[1].args, ('7',))
+
+    def test_failed_beacon_never_submits_settlement(self):
+        client, keeper = self.planner()
+        send = client.send
+        def fail(action):
+            if action.signature.startswith('submitBeacon'): raise RuntimeError('failure')
+            return send(action)
+        client.send = fail
+        with contextlib.redirect_stdout(io.StringIO()): keeper.cycle(True)
+        self.assertNotIn('settleRound(uint64)', [a.signature for a in client.sent])
+
+    def test_already_advanced_round_is_not_settled_again(self):
+        client, keeper = self.planner()
+        read = client.read
+        def state(target, signature, *args):
+            result = read(target, signature, *args)
+            if signature.startswith('getCurrentRoundInfo') and client.sent: result[0] = '8'
+            return result
+        client.read = state
+        with contextlib.redirect_stdout(io.StringIO()): keeper.cycle(True)
+        self.assertNotIn('settleRound(uint64)', [a.signature for a in client.sent])
+
+    def test_dry_run_never_sends_or_reads_post_confirmation_state(self):
+        client, keeper = self.planner()
+        with contextlib.redirect_stdout(io.StringIO()): keeper.cycle(False)
+        self.assertEqual(client.sent, [])
+
+class NotificationTests(unittest.TestCase):
+    def test_subscription_wakes_cycle_and_closes_on_shutdown(self):
+        import threading
+        from types import SimpleNamespace
+        from keeper import BlockNotifications
+        stopping, wakeup = threading.Event(), threading.Event()
+        messages = iter([json.dumps({'id':1,'result':'0x185d9'}), json.dumps({'id':2,'result':'subscription'}),
+                         json.dumps({'method':'eth_subscription','params':{'subscription':'subscription','result':{'number':'0x1'}}})])
+        class Connection:
+            def __init__(self): self.sent, self.closed = [], False
+            def send(self, text): self.sent.append(json.loads(text))
+            def settimeout(self, timeout): pass
+            def close(self): self.closed = True
+            def recv(self):
+                value = next(messages)
+                if len(self.sent) == 2 and 'eth_subscription' in value:
+                    wakeup.clear()
+                    stopping.set()
+                return value
+        connection = Connection()
+        module = SimpleNamespace(create_connection=lambda *a, **kw: connection, WebSocketTimeoutException=TimeoutError)
+        with contextlib.redirect_stdout(io.StringIO()):
+            BlockNotifications('wss://private.invalid/key',99801,wakeup,stopping).session(module)
+        self.assertTrue(wakeup.is_set())
+        self.assertTrue(connection.closed)
+        self.assertEqual(connection.sent[1]['params'], ['newHeads'])
+
+    def test_wrong_chain_closes_without_subscribing(self):
+        import threading
+        from types import SimpleNamespace
+        from keeper import BlockNotifications
+        connection = unittest.mock.Mock()
+        connection.recv.return_value = '{"id":1,"result":"0x1"}'
+        module = SimpleNamespace(create_connection=lambda *a, **kw: connection)
+        with self.assertRaises(ValueError):
+            BlockNotifications('wss://private.invalid/key',99801,threading.Event(),threading.Event()).session(module)
+        self.assertEqual(connection.send.call_count,1)
+        connection.close.assert_called_once()
+
+    def test_disconnection_preserves_polling_and_redacts_error(self):
+        import threading
+        from keeper import BlockNotifications
+        stop = threading.Event()
+        watcher = BlockNotifications('wss://private.invalid/key',99801,threading.Event(),stop)
+        def disconnect(*_):
+            stop.set()
+            raise OSError('secret provider URL')
+        output = io.StringIO()
+        with patch.dict('sys.modules', {'websocket': object()}), patch.object(watcher, 'session', side_effect=disconnect), contextlib.redirect_stdout(output):
+            watcher.run()
+        self.assertIn('http-polling',output.getvalue())
+        self.assertNotIn('secret provider URL',output.getvalue())
+
+class ScheduledRoundTests(unittest.TestCase):
+    def test_scheduled_round_is_neither_reset_nor_automined(self):
+        client = FakeClient()
+        read = client.read
+        def state(target, signature, *args):
+            if signature.startswith('getCurrentRoundInfo'): return ['8', '121', '181', '0', '60', False]
+            return read(target, signature, *args)
+        client.read = state
+        keeper = Keeper(client, 'mining', 'auto', 'treasury')
+        with contextlib.redirect_stdout(io.StringIO()): actions = keeper.plan()
+        self.assertNotIn('reset()', [a.signature for a in actions])
+        self.assertNotIn('auto deploy', [a.label for a in actions])
 
 if __name__=='__main__':unittest.main()

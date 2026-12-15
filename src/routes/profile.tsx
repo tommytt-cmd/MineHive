@@ -21,7 +21,7 @@ export function Profile() {
       <main className="profile-layout">
         <div className="profile-page-title">
           <h1>Your hive</h1>
-          <span className="mock-indicator">Live testnet</span>
+          <span className="mock-indicator">On-chain</span>
         </div>
         <section className="profile-identity">
           <div className="profile-wallet">

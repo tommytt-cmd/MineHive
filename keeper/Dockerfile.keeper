@@ -9,7 +9,10 @@ RUN apt-get update \
 COPY --from=foundry /usr/local/bin/cast /usr/local/bin/cast
 RUN cast --version
 WORKDIR /app
-COPY scripts/keeper.py /app/keeper.py
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+COPY scripts/keeper.py scripts/network_config.py /app/
+COPY deployments/registry.json /app/deployments/registry.json
 COPY deploy/railway/start_keeper.py /app/start_keeper.py
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 # Startup initializes the root-owned Railway volume, then drops to UID 10001.
