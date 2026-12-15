@@ -1,4 +1,7 @@
 import base64
+import contextlib
+import io
+from unittest.mock import patch
 import importlib.util
 import json
 from pathlib import Path
@@ -18,6 +21,14 @@ class BootstrapTests(unittest.TestCase):
                 'HIVE_AUTOMINER_ADDRESS': '0x' + '2' * 40,
                 'HIVE_TREASURY_ADDRESS': '0x' + '3' * 40,
                 'HIVE_KEEPER_EXECUTE': execute}
+
+    def test_bootstrap_logs_before_volume_validation(self):
+        output = io.StringIO()
+        with patch.dict(bootstrap.os.environ, {}, clear=True), contextlib.redirect_stdout(output):
+            with self.assertRaisesRegex(bootstrap.ConfigurationError, 'volume mounted at /data'):
+                bootstrap.main()
+        self.assertEqual(json.loads(output.getvalue()), {
+            'event': 'railway_startup', 'stage': 'bootstrap started'})
 
     def test_default_is_read_only_and_strips_secrets(self):
         env = self.env()

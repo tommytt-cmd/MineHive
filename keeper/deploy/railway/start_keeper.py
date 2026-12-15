@@ -70,10 +70,16 @@ def prepare(env, secret_dir, lock_dir):
     return args
 
 
+def report_stage(stage):
+    print(json.dumps({'event': 'railway_startup', 'stage': stage}), flush=True)
+
+
 def main():
+    report_stage('bootstrap started')
     os.umask(0o077)
     if os.environ.get('RAILWAY_VOLUME_MOUNT_PATH') != '/data':
         raise ConfigurationError('Attach a Railway volume mounted at /data')
+    report_stage('initializing volume')
     lock_dir = Path('/data/hive-keeper')
     lock_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     if os.geteuid() == 0:
@@ -81,9 +87,11 @@ def main():
         os.setgroups([])
         os.setgid(10001)
         os.setuid(10001)
+    report_stage('loading runtime configuration')
     secret_dir = Path(tempfile.mkdtemp(prefix='hive-keeper-'))
     args = prepare(os.environ, secret_dir, lock_dir)
     # exec keeps the keeper as PID 1 so Railway shutdown signals reach it.
+    report_stage('starting keeper')
     os.execv(sys.executable, [sys.executable, '/app/keeper.py', *args])
 
 
@@ -92,5 +100,8 @@ if __name__ == '__main__':
         main()
     except (ConfigurationError, OSError) as error:
         reason = str(error) if isinstance(error, ConfigurationError) else 'Cannot initialize keeper runtime files'
-        print(json.dumps({'event': 'railway_startup_failed', 'reason': reason}), flush=True)
+        details = {'event': 'railway_startup_failed', 'reason': reason}
+        if isinstance(error, OSError):
+            details.update(errorType=type(error).__name__, errno=error.errno)
+        print(json.dumps(details), flush=True)
         raise SystemExit(1)
