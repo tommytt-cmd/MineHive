@@ -147,3 +147,20 @@ Persistent keeper hosting: [Linux service deployment guide](keeper/docs/KEEPER-D
 Railway hosting: [Deploy the keeper on Railway](keeper/docs/RAILWAY-KEEPER.md).
 
 Optional live notifications: set `HIVE_WS_RPC_URL` for the keeper and public `VITE_HIVE_WS_RPC_URL` for the frontend. Game HTTP polling remains active at three seconds; see [keeper timing and deployment](keeper/docs/RAILWAY-KEEPER.md#faster-resolution-and-optional-wss).
+
+## Vercel network configuration
+
+Local `.env.network` is ignored by Git and is not uploaded to Vercel. In the
+frontend project's Production environment variables, set both:
+
+```dotenv
+HIVE_CHAIN_ID=46630
+HIVE_RPC_URL=https://rpc.testnet.chain.robinhood.com
+```
+
+A browser-compatible Robinhood provider URL can replace the public RPC. The URL
+is bundled into browser assets. Remove conflicting `VITE_HIVE_CHAIN_ID` and
+`VITE_HIVE_RPC_URL` values, or keep them identical to the settings above. If an
+old Elysium `VITE_HIVE_WS_RPC_URL` is present, clear it or replace it with a
+Robinhood endpoint. Redeploy after changing variables; existing bundles do not
+change. The app should display **Robinhood Testnet**, not Elysium Testnet.

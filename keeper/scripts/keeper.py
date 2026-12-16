@@ -128,6 +128,51 @@ class BlockNotifications:
             self.stopping.wait(5)
 
 
+class FoundryCommandError(RuntimeError):
+    def __init__(self, operation, diagnostic):
+        super().__init__('Foundry command failed; inspect RPC/account configuration locally')
+        self.operation = operation if operation in ('chain-id', 'code', 'call', 'wallet', 'send') else 'unknown'
+        # Inspect diagnostics, but retain only a fixed category: never log raw stderr.
+        text = diagnostic.lower()
+        self.category = 'foundry_command_failed'
+        for category, markers in (
+            ('signer_unlock_failed', ('decrypt', 'password', 'keystore')),
+            ('rpc_authentication_failed', ('401', '403', 'unauthorized', 'forbidden')),
+            ('rpc_rate_limited', ('429', 'rate limit')),
+            ('rpc_connection_failed', ('dns error', 'resolving dns', 'connection refused', 'connect error', 'error sending request')),
+            ('rpc_timeout', ('timed out', 'timeout')),
+            ('contract_call_reverted', ('execution reverted',)),
+        ):
+            if any(marker in text for marker in markers):
+                self.category = category
+                break
+
+
+def startup_failure_details(error):
+    details = {'event': 'startup_failed'}
+    if isinstance(error, FoundryCommandError):
+        details.update(reason=error.category, operation=error.operation)
+    elif isinstance(error, subprocess.TimeoutExpired):
+        details['reason'] = 'Foundry command timed out'
+    elif isinstance(error, BlockingIOError):
+        details['reason'] = 'Keeper lock is held by another process'
+    elif isinstance(error, OSError):
+        details.update(reason='Cannot access keeper runtime files or execute cast', errno=error.errno)
+    else:
+        safe_reasons = {
+            'RPC chain ID does not match the configured chain',
+            'Configured contract has no deployed code', 'Invalid contract address',
+            'AutoMiner points to a different mining contract',
+            'Mining points to a different AutoMiner', 'Mining points to a different Treasury',
+            'Treasury points to a different mining contract', 'Unexpected drand network',
+            'Signing account is not the configured AutoMiner executor',
+            'Sampled oracle does not match Treasury priceOracle',
+            'Foundry reported an unsuccessful response',
+        }
+        details['reason'] = str(error) if str(error) in safe_reasons else 'check local configuration and connectivity'
+    return details
+
+
 class CastClient:
     def __init__(self, rpc, chain_id, account=None, password_file=None, keystore=None):
         self.rpc, self.chain_id, self.account, self.password_file = rpc, chain_id, account, password_file
@@ -137,7 +182,7 @@ class CastClient:
         # Do not log commands: RPC URLs and signer diagnostics can contain private data.
         result = subprocess.run(['cast', *map(str, args)], capture_output=True, text=True, timeout=90)
         if result.returncode:
-            raise RuntimeError('Foundry command failed; inspect RPC/account configuration locally')
+            raise FoundryCommandError(str(args[0]) if args else 'unknown', result.stderr)
         return result.stdout.strip()
 
     def verify(self, addresses):
@@ -366,7 +411,7 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired):
+    except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as error:
         # Do not expose command lines, RPC credentials or signer diagnostics in tracebacks.
-        print(json.dumps({'event': 'startup_failed', 'reason': 'check local configuration and connectivity'}))
+        print(json.dumps(startup_failure_details(error)), flush=True)
         raise SystemExit(1)
