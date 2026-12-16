@@ -528,11 +528,7 @@ function LiveRound({ game, deployed }: { game: Game; deployed: number }) {
                             : "LOADING"}
             </small>
             <strong
-              className={
-                game.emptyRound && !resetting
-                  ? "empty-round-message"
-                  : undefined
-              }
+              className={!resetting ? "empty-round-message" : undefined}
               aria-label={
                 waiting
                   ? `Next round in ${game.seconds} seconds`
@@ -552,7 +548,7 @@ function LiveRound({ game, deployed }: { game: Game; deployed: number }) {
                   {timer.slice(3)}
                 </>
               ) : game.emptyRound ? (
-                "No entries this round"
+                "No entries"
               ) : game.phase === "resolving" || reveal ? (
                 "•••"
               ) : game.phase === "reset" ? (
