@@ -552,7 +552,7 @@ function LiveRound({ game, deployed }: { game: Game; deployed: number }) {
                   {timer.slice(3)}
                 </>
               ) : game.emptyRound ? (
-                "No entries this round"
+                "No entries"
               ) : game.phase === "resolving" || reveal ? (
                 "•••"
               ) : game.phase === "reset" ? (
